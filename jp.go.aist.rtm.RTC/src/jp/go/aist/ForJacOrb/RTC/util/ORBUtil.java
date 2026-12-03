@@ -31,7 +31,7 @@ public class ORBUtil {
      * {@.en Clears the managed ORB object}
      * 
      */
-    public static void clearOrb() {
+    public static synchronized void clearOrb() {
         orb = null;        
     }
 
@@ -65,8 +65,11 @@ public class ORBUtil {
      *    {@.ja ORBオブジェクト}
      *    {@.en ORB object}
      */
-    public static ORB getOrb(String[] args, Properties prop) {
+    public static synchronized ORB getOrb(String[] args, Properties prop) {
         
+        if (orb != null && prop != null && "on".equals(prop.getProperty("jacorb.security.support_ssl"))) {
+            throw new IllegalStateException("CORBA SSL must be configured before the ORB is initialized");
+        }
         if (orb == null) {
             orb = ORB.init(args, prop);
         }

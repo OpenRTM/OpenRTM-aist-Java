@@ -26,7 +26,6 @@ import OpenRTM.OutPortCdrPOA;
 
 import _SDOPackage.NVListHolder;
 
-import com.sun.corba.se.impl.encoding.EncapsOutputStream; 
 
 
 /**
@@ -57,6 +56,7 @@ public class OutPortCorbaConsumerTest extends TestCase {
 
     private ORB m_orb;
     private POA m_poa;
+    private Thread dispatcher;
 
     protected void setUp() throws Exception {
         super.setUp();
@@ -70,10 +70,18 @@ public class OutPortCorbaConsumerTest extends TestCase {
         this.m_poa = org.omg.PortableServer.POAHelper.narrow(
                 this.m_orb.resolve_initial_references("RootPOA"));
         this.m_poa.the_POAManager().activate();
+        dispatcher = new Thread(m_orb::run, "out-port-test-orb");
+        dispatcher.setDaemon(true);
+        dispatcher.start();
     }
 
     protected void tearDown() throws Exception {
-        super.tearDown();
+        try {
+            m_orb.destroy();
+            dispatcher.join(5000);
+        } finally {
+            super.tearDown();
+        }
     }
 
     /**
@@ -92,10 +100,7 @@ public class OutPortCorbaConsumerTest extends TestCase {
         consumer.setObject(m_poa.id_to_reference(oid));
         
         // InPortConsumerのput()メソッドを呼び出す
-        java.util.Properties uprops = new java.util.Properties();
-        uprops.put("org.omg.CORBA.ORBInitialPort", "2809");
-        uprops.put("org.omg.CORBA.ORBInitialHost", "localhost");
-        ORB orb = ORB.init(new String[0], uprops);
+        ORB orb = m_orb;
         OutputStream ostream
                 = new EncapsOutputStreamExt(orb,true);
         RTC.Time tm = new RTC.Time(0,0);
@@ -106,7 +111,7 @@ public class OutPortCorbaConsumerTest extends TestCase {
         outPortAny.setData(ostream);
         
         // OutPortCorbaConsumer::get()を用いて、データを読み取る
-        EncapsOutputStream cdr
+        OutputStream cdr
                 = new EncapsOutputStreamExt(orb,true);
         consumer.get(cdr);
         InputStream data = cdr.create_input_stream();
@@ -138,11 +143,7 @@ public class OutPortCorbaConsumerTest extends TestCase {
         CORBA_SeqUtil.push_back(properties, NVUtil.newNV("dataport.dataflow_type", "Pull"));
         CORBA_SeqUtil.push_back(properties, NVUtil.newNV("dataport.corba_any.outport_ref", outPortAnyRef, Object.class));
 
-        java.util.Properties props = new java.util.Properties();
-        props.put("org.omg.CORBA.ORBInitialPort", "2809");
-        props.put("org.omg.CORBA.ORBInitialHost", "localhost");
-        ORB orb = ORB.init(new String[0], props);
-        String iorstr = orb.object_to_string(outPortAnyRef);
+        String iorstr = m_orb.object_to_string(outPortAnyRef);
         CORBA_SeqUtil.push_back(properties, NVUtil.newNV("dataport.corba_cdr.outport_ior", iorstr));
 
         assertTrue(consumer.subscribeInterface(properties));

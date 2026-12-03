@@ -1,0 +1,12 @@
+project(OpenRtmDdsTypes): dcps_java {
+  idlflags += -Wb,stub_export_include=OpenRtmDdsTypes_Export.h -Wb,stub_export_macro=OpenRtmDdsTypes_Export
+  dcps_ts_flags += -Wb,export_macro=OpenRtmDdsTypes_Export
+  idl2jniflags += -Wb,stub_export_include=OpenRtmDdsTypes_Export.h -Wb,stub_export_macro=OpenRtmDdsTypes_Export
+  dynamicflags += OPENRTMDDSTYPES_BUILD_DLL
+  specific {
+    jarname = OpenRtmDdsTypes
+  }
+  TypeSupport_Files {
+    OpenRtmDdsTypes.idl
+  }
+}

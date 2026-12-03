@@ -374,7 +374,8 @@ public class InPortBaseTest extends TestCase {
         }
         public void deactivate(){}; // do nothing
         public  void activate(){}; // do nothing
-        public ReturnCode read(DataRef<InputStream> data) {
+        @Override
+        public <DataType> ReturnCode read(DataRef<DataType> data) {
             return ReturnCode.PORT_OK;
         }
         public void write_test_data(double data) {
@@ -563,8 +564,8 @@ public class InPortBaseTest extends TestCase {
         profile.properties = holder.value;
 
         //
-        assertTrue("9:",prop.getProperty("dataport.dataflow_type").equals("push,pull"));
-        assertTrue("10:",prop.getProperty("dataport.interface_type").equals("corba_cdr")); 
+        assertTrue("9:",java.util.Arrays.asList(prop.getProperty("dataport.dataflow_type").split(",")).containsAll(java.util.Arrays.asList("push", "pull", "duplex")));
+        assertTrue("10:",java.util.Arrays.asList(prop.getProperty("dataport.interface_type").split(",")).containsAll(java.util.Arrays.asList("corba_cdr", "csp_channel")));
  
         //
         pstr = inport.getProviderTypes();
@@ -653,8 +654,8 @@ public class InPortBaseTest extends TestCase {
         profile.properties = holder.value;
 
         //
-        assertTrue("9:",prop.getProperty("dataport.dataflow_type").equals("push,pull"));
-        assertTrue("10:",prop.getProperty("dataport.interface_type").equals("corba_cdr")); 
+        assertTrue("9:",java.util.Arrays.asList(prop.getProperty("dataport.dataflow_type").split(",")).containsAll(java.util.Arrays.asList("push", "pull", "duplex")));
+        assertTrue("10:",java.util.Arrays.asList(prop.getProperty("dataport.interface_type").split(",")).containsAll(java.util.Arrays.asList("corba_cdr", "csp_channel")));
  
  
         //
@@ -743,8 +744,8 @@ public class InPortBaseTest extends TestCase {
         profile.properties = holder.value;
 
         //
-        assertTrue("9:",prop.getProperty("dataport.dataflow_type").equals("push,pull"));
-        assertTrue("10:",prop.getProperty("dataport.interface_type").equals("corba_cdr")); 
+        assertTrue("9:",java.util.Arrays.asList(prop.getProperty("dataport.dataflow_type").split(",")).containsAll(java.util.Arrays.asList("push", "pull", "duplex")));
+        assertTrue("10:",java.util.Arrays.asList(prop.getProperty("dataport.interface_type").split(",")).containsAll(java.util.Arrays.asList("corba_cdr", "csp_channel")));
  
  
         //

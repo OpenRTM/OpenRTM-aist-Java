@@ -162,24 +162,12 @@ public class Properties {
      *   {@.en Properties object that becomes copy origin}
      */
     public Properties(final Properties prop) {
-		
-	this.name = prop.name;
-	this.value = prop.value;
-	this.default_value = prop.default_value;
-	this.root = null;
-	this.set_value = prop.set_value;
-		
-	Vector<String> keys = prop.propertyNames();
-	for (int i = 0; i < keys.size(); ++i) {
-	    Properties node;
-	    if ((node = prop.findNode(keys.get(i))) != null) {
-		setDefault(keys.get(i), node.default_value);
-		if(node.set_value)
-		{
-		    setProperty(keys.get(i), node.value);
-		}
-	    }
-	}
+        copyContents(prop);
+        for (Properties child : prop.leaf) {
+            Properties copy = new Properties(child);
+            copy.root = this;
+            leaf.add(copy);
+        }
     }
 
     /**
@@ -192,20 +180,23 @@ public class Properties {
      *   {@.en Properties object that becomes copy origin}
      */
     public void substitute(final Properties prop) {
-		
-	clear();
-        this.name = prop.name;
-        this.value = prop.value;
-        this.default_value = prop.default_value;
-
-        Vector<String> keys = prop.propertyNames();
-        for (int i = 0; i < keys.size(); ++i) {
-            Properties node;
-            if ((node = prop.findNode(keys.get(i))) != null) {
-                setDefault(keys.get(i), node.default_value);
-                setProperty(keys.get(i), node.value);
-            }
+        if (this == prop) {
+            return;
         }
+        Properties copy = new Properties(prop);
+        clear();
+        copyContents(copy);
+        for (Properties child : copy.leaf) {
+            child.root = this;
+        }
+        leaf.addAll(copy.leaf);
+    }
+
+    private void copyContents(Properties source) {
+        name = source.name;
+        value = source.value;
+        default_value = source.default_value;
+        set_value = source.set_value;
     }
 	
     /**

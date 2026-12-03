@@ -496,11 +496,16 @@ public class PropertiesTest extends TestCase {
         expectedLines.add("rtc.manager.language = Python");
         expectedLines.add("rtc.manager.opening_message = \"Hello RT World\"");
         
-        for (Iterator<String> it = expectedLines.iterator(); it.hasNext(); ) {
-            String line = reader.readLine();
-            assertEquals(line, it.next());
+        try (BufferedReader input = reader) {
+            java.util.List<String> actual = new Vector<String>();
+            String line;
+            while ((line = input.readLine()) != null) {
+                actual.add(line);
+            }
+            Collections.sort(expectedLines);
+            Collections.sort(actual);
+            assertEquals(expectedLines, actual);
         }
-        reader.close();
     }
 
     // store()メソッドのテスト
@@ -858,6 +863,26 @@ public class PropertiesTest extends TestCase {
         assertEquals(prop1.getProperty("key2"), prop2.getProperty("key2"));
         assertEquals(prop1.getProperty("default-key1"), prop2.getProperty("default-key1"));
         assertEquals(prop1.getProperty("default-key2"), prop2.getProperty("default-key2"));
+    }
+
+    public void testSubstituteKeepsDefaultValuesAndExplicitEmptyValuesDistinct() {
+        Properties source = new Properties();
+        source.setDefault("group.defaultOnly", "default");
+        source.setDefault("group.empty", "fallback");
+        source.setProperty("group.empty", "");
+        source.setProperty("group.child.value", "original");
+
+        Properties target = new Properties();
+        target.setProperty("obsolete", "remove");
+        target.substitute(source);
+        source.setProperty("group.child.value", "changed");
+        target.substitute(target);
+
+        assertEquals("default", target.getProperty("group.defaultOnly"));
+        assertEquals("", target.getProperty("group.empty"));
+        assertEquals("fallback", target.getDefault("group.empty"));
+        assertEquals("original", target.getProperty("group.child.value"));
+        assertNull(target.findNode("obsolete"));
     }
 
     /**

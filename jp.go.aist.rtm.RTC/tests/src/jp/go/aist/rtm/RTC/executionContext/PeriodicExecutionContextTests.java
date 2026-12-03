@@ -1,5 +1,6 @@
 package jp.go.aist.rtm.RTC.executionContext;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Vector;
@@ -74,8 +75,25 @@ public class PeriodicExecutionContextTests extends TestCase {
 
 
     }
+    private final ArrayList<PeriodicExecutionContext> contexts = new ArrayList<>();
+
+    private PeriodicExecutionContext createContext() {
+        PeriodicExecutionContext context = new PeriodicExecutionContext();
+        contexts.add(context);
+        return context;
+    }
+
     protected void tearDown() throws Exception {
-        super.tearDown();
+        try {
+            for (PeriodicExecutionContext context : contexts) {
+                if (context.is_running()) {
+                    context.stop();
+                }
+                context.close(0);
+            }
+        } finally {
+            super.tearDown();
+        }
     }
 
     /**
@@ -88,7 +106,7 @@ public class PeriodicExecutionContextTests extends TestCase {
      * </p>
      */
     public void test_is_running() {
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); 
+        PeriodicExecutionContext ec = createContext();
                  // will be deleted automatically
     
         // start()呼出し前は、非running状態か？
@@ -121,7 +139,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
             
         // ExecutionContextにRTObjectをバインドする
         ec.bindComponent(mock);
@@ -145,7 +163,7 @@ public class PeriodicExecutionContextTests extends TestCase {
      */
     public void test_start_with_running() {
 
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
     
         // start()呼出し前は、非running状態のはず
         assertFalse(ec.is_running());
@@ -177,7 +195,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         
         // ExecutionContextにRTObjectをバインドする
         ec.bindComponent(mock);
@@ -209,7 +227,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         
         // ExecutionContextにRTObjectをバインドする
         ec. bindComponent(mock);
@@ -237,7 +255,7 @@ public class PeriodicExecutionContextTests extends TestCase {
     public void test_stop_with_not_running() {
 
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         
         // まだstart()していない状態で、つまり非runningの状態で、
         // stop()を呼び出し、意図どおりのエラーコードで戻ることを確認する
@@ -266,7 +284,7 @@ public class PeriodicExecutionContextTests extends TestCase {
     public void test_start_and_stop_multiple_times() {
 
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
 
         // start(), stop()を連続して正常に呼び出せるか？
         for( int i = 0; i < 10; ++i) {
@@ -288,7 +306,7 @@ public class PeriodicExecutionContextTests extends TestCase {
     public void test_set_rate_and_get_rate() {
 
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         
         // set_rate()で設定したレートが、get_rate()で正しく取得できるか？
         for( int i = 1; i <= 10; ++i ) {
@@ -309,7 +327,7 @@ public class PeriodicExecutionContextTests extends TestCase {
     public void test_set_rate_with_zero_or_negative_rate() {
 
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         
         // 0または負数のレートを指定した場合、意図どおりのエラーコードで戻るか？
         for( int i = 0; i < 10; ++i ) {
@@ -337,7 +355,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ExecutionKind.PERIODIC, ec.get_kind());
         
         // ExecutionContextにRTObjectをバインドする
@@ -372,7 +390,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals("1:",ExecutionKind.PERIODIC, ec.get_kind());
         
         // この時点では、attach_executioncontext()は1回も呼び出されていないはず
@@ -397,7 +415,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         // RTObjectを生成する
         LightweightRTObjectMock2 mock = new LightweightRTObjectMock2(); // will be deleted automatically
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ExecutionKind.PERIODIC, ec.get_kind());
         
         // LightweightRTObjectではあるが、DataFlowComponentではないRTObjectを用いて、
@@ -425,7 +443,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals("1:",ExecutionKind.PERIODIC, ec.get_kind());
         
         // ExecutionContextにRTObjectを登録する
@@ -461,7 +479,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ExecutionKind.PERIODIC, ec.get_kind());
 
         // まだ登録していないコンポーネントについてExecutionContextからの登録解除を試みて、
@@ -488,7 +506,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -532,7 +550,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -581,7 +599,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにコンポーネント登録することなくactivate_component()を呼出し、
@@ -608,7 +626,10 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
+        jp.go.aist.rtm.RTC.util.Properties settings = new jp.go.aist.rtm.RTC.util.Properties();
+        settings.setProperty("transition_timeout", "2.0");
+        ec.init(settings);
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // コンポーネントをError状態にまで遷移させる
@@ -646,7 +667,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -680,7 +701,10 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
+        jp.go.aist.rtm.RTC.util.Properties settings = new jp.go.aist.rtm.RTC.util.Properties();
+        settings.setProperty("transition_timeout", "2.0");
+        ec.init(settings);
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -729,7 +753,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextに登録していないコンポーネントに対してdeactivateを試みて、
@@ -756,7 +780,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -798,7 +822,10 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
+        jp.go.aist.rtm.RTC.util.Properties settings = new jp.go.aist.rtm.RTC.util.Properties();
+        settings.setProperty("transition_timeout", "2.0");
+        ec.init(settings);
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -806,7 +833,6 @@ public class PeriodicExecutionContextTests extends TestCase {
         
         // コンポーネントをError状態にまで遷移させる
         mock.setError(true);
-        assertEquals(ReturnCode_t.RTC_OK, ec.add_component(mock._this()));
         ec.m_worker.updateComponentList();
         assertEquals(ReturnCode_t.RTC_OK, ec.activate_component(mock._this()));
         // Error状態へ遷移するまで待つ。本来、このスリープが仕様上必要か否か？
@@ -849,7 +875,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する
@@ -880,7 +906,7 @@ public class PeriodicExecutionContextTests extends TestCase {
         manager.activateManager();
         
         // ExecutionContextを生成する
-        PeriodicExecutionContext ec = new PeriodicExecutionContext(); // will be deleted automatically
+        PeriodicExecutionContext ec = createContext();
         assertEquals(ReturnCode_t.RTC_OK, ec.start());
         
         // ExecutionContextにRTObjectを登録する

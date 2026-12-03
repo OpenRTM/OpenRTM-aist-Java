@@ -50,7 +50,7 @@ public class PeriodicECOrganization extends Organization_impl {
          */
         public Member(RTObject rtobj) {
 //            rtobj_ = rtobj;
-            rtobj_ = (RTObject)rtobj._duplicate();
+            rtobj_ = RTC.RTObjectHelper.unchecked_narrow(rtobj._duplicate());
             profile_ = rtobj.get_component_profile();
             eclist_ = rtobj.get_owned_contexts();
             try {
@@ -70,11 +70,11 @@ public class PeriodicECOrganization extends Organization_impl {
          * <p> Constructor </p>
          */
         public Member(final Member x) {
-            rtobj_ = (RTObject)x.rtobj_._duplicate();
+            rtobj_ = RTC.RTObjectHelper.unchecked_narrow(x.rtobj_._duplicate());
 //            profile_ = new ComponentProfile();
             profile_ = x.profile_;
             eclist_ = x.eclist_;
-            config_ = (Configuration)x.config_._duplicate();
+            config_ = _SDOPackage.ConfigurationHelper.unchecked_narrow(x.config_._duplicate());
         }
 
         /**
@@ -180,7 +180,7 @@ public class PeriodicECOrganization extends Organization_impl {
             if (dfc == null) {
                 continue;
             }
-            Member member = new Member((DataFlowComponent)dfc._duplicate());
+            Member member = new Member(OpenRTM.DataFlowComponentHelper.unchecked_narrow(dfc._duplicate()));
             stopOwnedEC(member);
             addOrganizationToTarget(member);
             addParticipantToEC(member);
@@ -239,7 +239,7 @@ public class PeriodicECOrganization extends Organization_impl {
             if (dfc == null) {
                 continue;
             }
-            Member member = new Member((DataFlowComponent)dfc._duplicate());
+            Member member = new Member(OpenRTM.DataFlowComponentHelper.unchecked_narrow(dfc._duplicate()));
             stopOwnedEC(member);
             addOrganizationToTarget(member);
             addParticipantToEC(member);
@@ -270,7 +270,7 @@ public class PeriodicECOrganization extends Organization_impl {
         rtcout.println(Logbuf.DEBUG, "remove_member()" + " id=(" + id + ")");
         for (Iterator it = m_rtcMembers.iterator(); it.hasNext();) {
             Member member = (Member)it.next();
-            if (member.profile_.instance_name.indexOf(id) != 0 ) {
+            if (!member.profile_.instance_name.equals(id)) {
                 continue;
             }
             removePort(member, m_expPorts);
@@ -384,7 +384,7 @@ public class PeriodicECOrganization extends Organization_impl {
         }
         // set organization to target RTC's conf
         try {
-            conf.add_organization((Organization)m_objref._duplicate());
+            conf.add_organization(_SDOPackage.OrganizationHelper.unchecked_narrow(m_objref._duplicate()));
         } catch(SystemException e) {
             ;
         } catch(InvalidParameter e) {
@@ -433,13 +433,13 @@ public class PeriodicECOrganization extends Organization_impl {
         if (m_ec == null) {
             ExecutionContext[] ecs = m_rtobj.get_owned_contexts();
             if (ecs.length > 0) {
-                m_ec = (ExecutionContext)ecs[0]._duplicate();
+                m_ec = RTC.ExecutionContextHelper.unchecked_narrow(ecs[0]._duplicate());
             } else {
                 return;
             }
         }
         // set ec to target RTC
-        m_ec.add_component((RTObject)member.rtobj_._duplicate());
+        m_ec.add_component(RTC.RTObjectHelper.unchecked_narrow(member.rtobj_._duplicate()));
 
         try {
             Organization[] orglist = member.rtobj_.get_organizations();
@@ -471,14 +471,14 @@ public class PeriodicECOrganization extends Organization_impl {
         if (m_ec == null) {
             ExecutionContext[] ecs = m_rtobj.get_owned_contexts();
             if (ecs.length > 0) {
-                m_ec = (ExecutionContext)ecs[0]._duplicate();
+                m_ec = RTC.ExecutionContextHelper.unchecked_narrow(ecs[0]._duplicate());
             } else {
                 rtcout.println(Logbuf.FATAL, 
                     "removeParticipantFromEC() no owned EC");
                 return;
             }
         }
-        m_ec.remove_component((RTObject)member.rtobj_._duplicate());
+        m_ec.remove_component(RTC.RTObjectHelper.unchecked_narrow(member.rtobj_._duplicate()));
 
         try {
             Organization[] orglist = member.rtobj_.get_organizations();
@@ -536,7 +536,7 @@ public class PeriodicECOrganization extends Organization_impl {
             rtcout.println(Logbuf.DEBUG, "Found: " + port_name + 
                                      " is in " + StringUtil.flatten(portlist));
             m_rtobj.addPort(
-                        (PortService)plist[i].port_ref._duplicate());
+                        RTC.PortServiceHelper.unchecked_narrow(plist[i].port_ref._duplicate()));
             rtcout.println(Logbuf.DEBUG, 
                                     "Port " + port_name + " was delegated.");
         }
@@ -582,7 +582,7 @@ public class PeriodicECOrganization extends Organization_impl {
             rtcout.println(Logbuf.DEBUG, "Found: " + port_name + 
                                      " is in " + StringUtil.flatten(portlist));
             m_rtobj.removePort(
-                            (PortService)plist[i].port_ref._duplicate());
+                            RTC.PortServiceHelper.unchecked_narrow(plist[i].port_ref._duplicate()));
 
             portlist.remove((String)port_name);
             rtcout.println(Logbuf.DEBUG, "Port " + port_name + " was deleted.");

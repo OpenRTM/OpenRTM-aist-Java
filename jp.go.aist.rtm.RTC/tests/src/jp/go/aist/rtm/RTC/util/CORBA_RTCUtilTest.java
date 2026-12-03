@@ -129,6 +129,9 @@ public class CORBA_RTCUtilTest extends TestCase {
         String param[] = {
             "-o","logger.enable:no",
             "-o","manager.shutdown_auto:no",
+            "-o","manager.corba_servant:NO",
+            "-o","corba.nameservers:127.0.0.1:2809",
+            "-o","corba.args:-ORBInitialHost 127.0.0.1 -ORBInitialPort 2809",
             "-o","naming.formats:%n.rtc",
         };
 

@@ -13,6 +13,7 @@
 	<property name="source.sdotemp" value="src/_SDOPackageTemp"/>
 
 	<property name="source.rtc" value="src/RTC"/>
+	<property name="source.csp" value="src/CSP"/>
 
 	<property name="source.rtctemp" value="src/RTCTemp"/>
 
@@ -102,6 +103,7 @@
 	<property name="idl.ManipulatorCommonInterface_Common" value="${idl.path}/ManipulatorCommonInterface_Common.idl" />
 	<property name="idl.ManipulatorCommonInterface_DataTypes" value="${idl.path}/ManipulatorCommonInterface_DataTypes.idl" />
 	<property name="idl.ManipulatorCommonInterface_Middle" value="${idl.path}/ManipulatorCommonInterface_Middle.idl" />
+	<property name="idl.CSPPort" value="${idl.path}/CSPPort.idl" />
 	<property name="idl.SharedMemory" value="${idl.path}/SharedMemory.idl" />
 	<property name="idl.RTC_ComponentObserver" value="${idl.path}/fsm4rtc/ComponentObserver.idl" />
 	<property name="idl.ExtendedFsmService" value="${idl.path}/fsm4rtc/ExtendedFsmService.idl" />
@@ -331,6 +333,7 @@
 	<target name="idlCompile" description="IDLファイルをコンパイルします">
 		<delete dir="src/_SDOPackage" />
 		<delete dir="src/RTC" />
+		<delete dir="src/CSP" />
 		<delete dir="src/OpenRTM" />
 		<delete dir="src/RTM" />
 
@@ -396,6 +399,9 @@
 		<exec executable="${java.home}\..\bin\idlj">
 			<arg line="-v -fall -td ${source} -i ${idl.path} -emitAll ${idl.SharedMemory}"/>
 		</exec>
+        <exec executable="${java.home}\..\bin\idlj" failonerror="true">
+            <arg line="-fall -td ${source} -i ${idl.path} ${idl.CSPPort}"/>
+        </exec>
 	</target>
 
 	<target name="idlCompileEtc" description="IDLファイル(追加分)をコンパイルします">
@@ -445,7 +451,7 @@
 
 	<target name="compile" description="ソースをコンパイルします(Linux)">
 		<mkdir dir="${build.dir}" />
-		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.img}:${source.jaraarm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
+		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.csp}:${source.img}:${source.jaraarm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
 		<javac srcdir="${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8"/>
 		<javac srcdir="${source.extension}:" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" />
@@ -527,7 +533,7 @@
 
 		<delete dir="${source.openrtmtemp}" />
 
-		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
+		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.csp}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 
 		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
 
@@ -640,7 +646,7 @@
 
 		<delete dir="${source.openrtmtemp}" />
 
-		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
+		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.csp}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 
 		<copy todir="${source.common}" overwrite="true" >
 
@@ -697,7 +703,7 @@
 
 	<target name="compile_tests" description="テスト用">
 
-		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
+		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.csp}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 
 		<javac srcdir="${source.main}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
 		<native2ascii encoding="UTF-8" src="${source.tests.bind}" dest="${source.tests.bindtemp}" >
@@ -740,7 +746,27 @@
 			</classpath>
 			<test name="jp.go.aist.rtm.RTC.port.ConnectorDataListenerTTests"/>
 			<test name="jp.go.aist.rtm.RTC.port.CORBA_CdrSerializeTests"/>
+			<test name="jp.go.aist.rtm.RTC.bridge.TopicPortTransportTest"/>
+			<test name="jp.go.aist.rtm.RTC.measure.ProcessMemoryTest"/>
+			<test name="jp.go.aist.rtm.RTC.measure.SlaveMeasurementTest"/>
+			<test name="Extension.EC.logical_time.LogicalClockContractTest"/>
+			<test name="jp.go.aist.rtm.RTC.measure.SnapshotJsonTest"/>
+			<test name="jp.go.aist.rtm.RTC.executionContext.RTPreemptECTest"/>
+			<test name="jp.go.aist.rtm.RTC.executionContext.SimulatorExecutionContextTest"/>
+			<test name="jp.go.aist.rtm.RTC.port.CSPEventPortTest"/>
+			<test name="jp.go.aist.rtm.RTC.snmp.SnmpDiscoveryTest"/>
+			<test name="jp.go.aist.rtm.RTC.snmp.SnmpV2ClientTest"/>
 			<test name="jp.go.aist.rtm.RTC.ConfigAdminTest"/>
+			<test name="jp.go.aist.rtm.RTC.ManagerShutdownTest"/>
+			<test name="jp.go.aist.rtm.RTC.ManagerStartupContractTest"/>
+			<test name="jp.go.aist.rtm.RTC.RtcContextOptionsTest"/>
+			<test name="jp.go.aist.rtm.RTC.ComponentServantLifecycleTest"/>
+			<test name="jp.go.aist.rtm.RTC.executionContext.EventDrivenExecutionContextTest"/>
+			<test name="jp.go.aist.rtm.RTC.executionContext.PeriodicOrganizationTest"/>
+			<test name="jp.go.aist.rtm.RTC.snmp.RtcPlacementPlannerTest"/>
+			<test name="jp.go.aist.rtm.RTC.snmp.SNMPManagerTest"/>
+			<test name="Extension.LocalService.nameservice_file.FileNameserviceTest"/>
+			<test name="jp.go.aist.rtm.RTC.ModuleProfilerTest"/>
 			<test name="jp.go.aist.rtm.RTC.ConfigTest"/>
 			<test name="jp.go.aist.rtm.RTC.CorbaNamingTest"/>
 			<test name="jp.go.aist.rtm.RTC.DefaultConfigurationTest"/>

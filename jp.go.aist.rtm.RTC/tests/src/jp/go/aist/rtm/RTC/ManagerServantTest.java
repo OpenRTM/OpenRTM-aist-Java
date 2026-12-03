@@ -192,29 +192,33 @@ public class ManagerServantTest extends TestCase {
 
     protected void setUp() throws Exception {
         super.setUp();
-        this.m_pORB = ORBUtil.getOrb();
-        this.m_pPOA = org.omg.PortableServer.POAHelper.narrow(
-                this.m_pORB.resolve_initial_references("RootPOA"));
-        this.m_pPOA.the_POAManager().activate();
-        String args[] = {
-            "-o","logger.enable:no",
-            "-o","manager.shutdown_on_nortcs:no",
-        };
-        manager = Manager.init(args);
-        manager.activateManager();
+        manager = Manager.init(new String[] {
+            "-o", "logger.enable:NO",
+            "-o", "naming.enable:NO",
+            "-o", "manager.is_master:NO",
+            "-o", "corba.update_master_manager.enable:NO",
+            "-o", "manager.modules.load_path:./",
+            // Reject the master address locally without attempting a connection.
+            "-o", "corba.master_manager:127.0.0.1:unconfigured",
+            "-o", "manager.supported_languages:Java",
+            "-o", "manager.shutdown_on_nortcs:NO"
+        });
+        assertNotNull(manager);
+        assertNotNull(manager.getManagerServant());
+        this.m_pORB = manager.getORB();
+        this.m_pPOA = manager.getPOA();
+        assertTrue(manager.activateManager());
         manager.runManager(true);
     }
 
     protected void tearDown() throws Exception {
-        super.tearDown();
-        Properties properties = manager.getConfig();
-        String rtcname = properties.getProperty("logger.file_name");
-
-        manager.shutdownComponents();
-        manager.shutdownNaming();
-        manager.shutdownManager();
-
-	manager = null;
+        try {
+            if (manager != null) {
+                manager.shutdown();
+            }
+        } finally {
+            super.tearDown();
+        }
     }
 
     /**
@@ -224,7 +228,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_load_module() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -268,7 +272,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_unload_modules() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -308,7 +312,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_get_loaded_modules() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -382,7 +386,7 @@ public class ManagerServantTest extends TestCase {
 
 
         manager.clearModulesFactories();
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -447,7 +451,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_create_component() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -478,7 +482,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_delete_component() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -519,7 +523,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_get_components() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -574,7 +578,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_get_component_profiles() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -660,7 +664,7 @@ public class ManagerServantTest extends TestCase {
             manager_profile[i] = new data_struct(str_manager_profile[j], str_manager_profile[j+1]);
         }
 
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
 
         //Execute the functions.
         RTM.ManagerProfile list;
@@ -709,7 +713,7 @@ public class ManagerServantTest extends TestCase {
             config[i] = new data_struct(str_config[j], str_config[j+1]);
         }
 
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
 
         //Execute the functions.
         _SDOPackage.NameValue[] list;
@@ -765,7 +769,7 @@ public class ManagerServantTest extends TestCase {
             config[i] = new data_struct(str_config2[j], str_config2[j+1]);
         }
 
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         int len;
@@ -808,7 +812,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_shutdown() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
 
         try {
             ReturnCode_t retcode;
@@ -830,7 +834,7 @@ public class ManagerServantTest extends TestCase {
     public void test_get_loadable_modules() {
         //ModuleManager.getLoadableModules()が未実装であり、空のPropertiesしか返さない。
 
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         //Load modules.
@@ -875,7 +879,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_fork() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         ret = pman.fork();
@@ -890,7 +894,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_restart() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
         ReturnCode_t ret = ReturnCode_t.RTC_ERROR;
 
         ret = pman.restart();
@@ -905,7 +909,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_get_service() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
 
         String name = new String("service0");
         assertNull(pman.get_service(name));
@@ -919,7 +923,7 @@ public class ManagerServantTest extends TestCase {
      * </p>
      */
     public void test_getObjRef() {
-        ManagerServant pman = new ManagerServant();
+        ManagerServant pman = manager.getManagerServant();
 
         m_objref = pman.getObjRef();
         assertNotNull(m_objref);

@@ -147,6 +147,10 @@ public class InPortCorbaCdrProvider extends InPortCdrPOA implements InPortProvid
 
         rtcout.println(Logbuf.PARANOID, "InPortCorbaCdrProvider.put()");
 
+        if (data == null || m_connector == null) {
+            return OpenRTM.PortStatus.PORT_ERROR;
+        }
+
         if (m_buffer == null) {
             EncapsOutputStreamExt cdr 
             = new EncapsOutputStreamExt(m_orb,m_connector.isLittleEndian());
@@ -271,9 +275,9 @@ public class InPortCorbaCdrProvider extends InPortCdrPOA implements InPortProvid
      */
     public void destructor_(Object obj) {
         try{
-            byte[] oid 
-                = _default_POA().servant_to_id((InPortCorbaCdrProvider)obj);
-            _default_POA().deactivate_object(oid);
+            InPortCorbaCdrProvider provider = (InPortCorbaCdrProvider)obj;
+            org.omg.PortableServer.POA poa = provider._default_POA();
+            poa.deactivate_object(poa.servant_to_id(provider));
         }
         catch(Exception e){
             e.printStackTrace();

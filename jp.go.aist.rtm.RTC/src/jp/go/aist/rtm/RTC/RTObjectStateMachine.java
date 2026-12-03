@@ -23,7 +23,7 @@ public class RTObjectStateMachine {
      */
     public RTObjectStateMachine(int id, LightweightRTObject comp){
         m_id = id;
-        m_rtobj = (LightweightRTObject)comp._duplicate();
+        m_rtobj = RTC.LightweightRTObjectHelper.unchecked_narrow(comp._duplicate());
         m_sm = new StateMachine<LifeCycleState,
                             RTObjectStateMachine>(NUM_OF_LIFECYCLESTATE);
         m_ca = false;
@@ -268,7 +268,7 @@ public class RTObjectStateMachine {
      *
      */
     public LightweightRTObject getRTObject() {
-        return (LightweightRTObject)m_rtobj._duplicate();
+        return RTC.LightweightRTObjectHelper.unchecked_narrow(m_rtobj._duplicate());
     }
     /**
      *

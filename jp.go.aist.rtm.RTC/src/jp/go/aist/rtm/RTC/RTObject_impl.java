@@ -701,14 +701,22 @@ public class RTObject_impl extends DataFlowComponentPOA {
         }
 
         rtcout.println(Logbuf.DEBUG,"on_initialize() was properly done.");
-        for(int intIdx=0; intIdx < m_ecMine.value.length; ++intIdx) {
-            rtcout.println(Logbuf.DEBUG, "EC[" + intIdx + "] starting");
-            m_ecMine.value[intIdx].start();
+        ArrayList<ExecutionContext> startedContexts = new ArrayList<>();
+        for (ExecutionContext context : m_ecMine.value) {
+            if (context.is_running()) {
+                continue;
+            }
+            ret = context.start();
+            if (ret != ReturnCode_t.RTC_OK) {
+                rtcout.println(Logbuf.ERROR, "Execution context startup failed: " + ret.value());
+                for (int i = startedContexts.size() - 1; i >= 0; --i) {
+                    startedContexts.get(i).stop();
+                }
+                return ret;
+            }
+            startedContexts.add(context);
         }
-
-        // ret must be RTC_OK
-        assert(ret == ReturnCode_t.RTC_OK);
-        return ret;
+        return ReturnCode_t.RTC_OK;
     }
 
     /**
@@ -840,11 +848,11 @@ public class RTObject_impl extends DataFlowComponentPOA {
 
         // deactivate myself on owned EC
         CORBA_SeqUtil.for_each(m_ecMine,
-                               new deactivate_comps((LightweightRTObject)m_objref._duplicate()));
+                               new deactivate_comps(RTC.LightweightRTObjectHelper.unchecked_narrow(m_objref._duplicate())));
 
         // deactivate myself on other EC
         CORBA_SeqUtil.for_each(m_ecOther,
-                               new deactivate_comps((LightweightRTObject)m_objref._duplicate()));
+                               new deactivate_comps(RTC.LightweightRTObjectHelper.unchecked_narrow(m_objref._duplicate())));
 
         // stop and detach myself from owned EC
         for(int ic=0, len=m_ecMine.value.length; ic < len; ++ic) {
@@ -976,6 +984,9 @@ public class RTObject_impl extends DataFlowComponentPOA {
      *   {@.en ExecutionContext}
      */
     public ExecutionContext get_context(int ec_id) {
+        if (ec_id < 0) {
+            return null;
+        }
 
         rtcout.println(Logbuf.TRACE, "RTObject_impl.get_context(" + ec_id + ")");
 
@@ -1097,7 +1108,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         // if m_ecMine has nil element, insert attached ec to there.
         for(int i=0, len=m_ecMine.value.length; i < len; ++i) {
             if (m_ecMine.value[i] == null) {
-                m_ecMine.value[i] = (ExecutionContextService)ecs._duplicate();
+                m_ecMine.value[i] = RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate());
                 onAttachExecutionContext(i);
                 return i;
             }
@@ -1105,7 +1116,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
 
         // no space in the list, push back ec to the last.
         CORBA_SeqUtil.push_back(m_ecMine, 
-                                (ExecutionContextService)ecs._duplicate());
+                                RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate()));
         int ec_id = (m_ecMine.value.length - 1);
         return ec_id;
     }
@@ -1223,7 +1234,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         // if m_ecOther has nil element, insert attached ec to there.
         for(int i=0, len=m_ecOther.value.length; i < len; ++i) {
             if (m_ecOther.value[i] == null) {
-                m_ecOther.value[i] = (ExecutionContextService)ecs._duplicate();
+                m_ecOther.value[i] = RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate());
                 int ec_id = (i + ECOTHER_OFFSET);
                 onAttachExecutionContext(ec_id);
                 return (ec_id);
@@ -1232,7 +1243,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
 
         // no space in the list, push back ec to the last.
         CORBA_SeqUtil.push_back(m_ecOther, 
-                                (ExecutionContextService)ecs._duplicate());
+                                RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate()));
     
         int ec_id =  (m_ecOther.value.length - 1) + ECOTHER_OFFSET;
         onAttachExecutionContext(ec_id);
@@ -1286,7 +1297,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         // ID: offset -       : participating ec
         // owned       ec index = ID
         // participate ec index = ID - offset
-        if (ec_id < ECOTHER_OFFSET || (ec_id - ECOTHER_OFFSET) > len) {
+        if (ec_id < ECOTHER_OFFSET || (ec_id - ECOTHER_OFFSET) >= len) {
             return ReturnCode_t.BAD_PARAMETER;
         }
         int index = (ec_id - ECOTHER_OFFSET);
@@ -2574,7 +2585,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
     public final RTObject getObjRef() {
         rtcout.println(Logbuf.TRACE, "RTObject_impl.getObjRef()");
 
-        return (RTObject)m_objref._duplicate();
+        return RTC.RTObjectHelper.unchecked_narrow(m_objref._duplicate());
     }
     /**
      * {@.ja [local interface] RTC のプロパティを設定する。}
@@ -3623,8 +3634,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         if (ec==null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        ec.set_rate(rate);
-        return ReturnCode_t.RTC_OK;
+        return ec.set_rate(rate);
     }
 
     /**
@@ -3718,7 +3728,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         if (ec==null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.deactivate_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.deactivate_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
     }
 
     /**
@@ -3756,7 +3766,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         if (ec == null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.activate_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.activate_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
     }
 
     /**
@@ -3792,7 +3802,34 @@ public class RTObject_impl extends DataFlowComponentPOA {
         if (ec==null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.reset_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.reset_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
+    }
+
+    /**
+     * Publishes the ExtendedFsmService for a component-owned static FSM.
+     * The structure is descriptive metadata for the Java state machine.
+     * Call this during component initialization after constructing the machine.
+     */
+    protected boolean publishFsmService(jp.go.aist.rtm.RTC.jfsm.machine.MachineBase machine,
+                                        RTC.FsmStructure structure) {
+        if (machine == null || publishedFsmServiceId != null) {
+            return false;
+        }
+        ExtendedFsmServiceProvider provider = new ExtendedFsmServiceProvider();
+        if (provider.set_fsm_structure(structure) != ReturnCode_t.RTC_OK) {
+            return false;
+        }
+        String id = RTC.ExtendedFsmServiceHelper.id();
+        ServiceProfile profile = new ServiceProfile(id, id, new NameValue[0],
+                                                    provider.getSDOService());
+        provider.bindMachine(machine);
+        provider.init(this, profile);
+        if (!addSdoServiceProvider(profile, provider)) {
+            provider.finalize();
+            return false;
+        }
+        publishedFsmServiceId = id;
+        return true;
     }
 
     /**
@@ -6296,6 +6333,10 @@ public class RTObject_impl extends DataFlowComponentPOA {
      * shuts down RTC.}
      */
     protected void shutdown() {
+        if (publishedFsmServiceId != null) {
+            removeSdoServiceProvider(publishedFsmServiceId);
+            publishedFsmServiceId = null;
+        }
 
         try {
             finalizePorts();
@@ -6564,17 +6605,18 @@ public class RTObject_impl extends DataFlowComponentPOA {
                 ec_args.clear();
                 return ReturnCode_t.RTC_OK;
             }
-            ArrayList<String> type_and_name 
-                = new ArrayList(Arrays.asList(ecs_tmp.get(ic).split("(")));
-            if (type_and_name.size() > 2) {
+            String[] typeAndName = ecs_tmp.get(ic).trim().split("\\(", -1);
+            String type = typeAndName[0].trim();
+            if (typeAndName.length > 2 || type.isEmpty() || type.indexOf(')') >= 0
+                    || (typeAndName.length == 2 && !typeAndName[1].matches("[^()]+\\)"))) {
                 rtcout.println(Logbuf.DEBUG, 
                                 "Invalid EC type specified: "
                                 + ecs_tmp.get(ic));
                 continue;
             }
-            Properties prop = default_opts;
+            Properties prop = new Properties(default_opts);
             // create EC's properties
-            prop.setProperty("type",type_and_name.get(0));
+            prop.setProperty("type", type);
             rtcout.println(Logbuf.DEBUG, 
                                 "p_type: " 
                                 + prop.getProperty("type"));
@@ -6591,14 +6633,12 @@ public class RTObject_impl extends DataFlowComponentPOA {
             }
     
             // EC name specified
-            rtcout.println(Logbuf.DEBUG, "size: "
-                                        + type_and_name.size()
-                                        + "name: "
-                                        + type_and_name.get(1));
-            if (type_and_name.size() == 2 &&
-                type_and_name.get(1).charAt(type_and_name.get(1).length() - 1) == ')') {
-                type_and_name.set(1, type_and_name.get(1).substring(type_and_name.get(1).length() - 1));
-                prop.setProperty("name", type_and_name.get(1));
+            if (typeAndName.length == 2) {
+                String name = typeAndName[1].substring(0, typeAndName[1].length() - 1).trim();
+                if (name.isEmpty()) {
+                    continue;
+                }
+                prop.setProperty("name", name);
                 Properties p_name 
                     = m_properties.findNode("ec." + prop.getProperty("name"));
                 if (p_name != null) {
@@ -6928,6 +6968,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
      * {@.en SDO Service Administrator Object}
      */
     protected SdoServiceAdmin m_sdoservice;
+    private String publishedFsmServiceId;
 
     /**
      * {@.ja readAll()呼出用のフラグ}
@@ -7028,7 +7069,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         public void operator(ExecutionContextService ecs)
         {
             if(ecs != null)  {
-                CORBA_SeqUtil.push_back(m_eclist, (ExecutionContext)ecs._duplicate());
+                CORBA_SeqUtil.push_back(m_eclist, RTC.ExecutionContextHelper.unchecked_narrow(ecs._duplicate()));
             }
         }
         private ExecutionContextListHolder m_eclist;
@@ -7131,7 +7172,7 @@ public class RTObject_impl extends DataFlowComponentPOA {
         {
             if(ecs != null && !ecs._non_existent())  {
                 ecs.deactivate_component(
-                                (LightweightRTObject)m_comp._duplicate());
+                                RTC.LightweightRTObjectHelper.unchecked_narrow(m_comp._duplicate()));
                 ecs.stop();
             }
         }

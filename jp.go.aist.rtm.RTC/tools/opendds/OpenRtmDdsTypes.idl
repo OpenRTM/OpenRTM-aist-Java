@@ -1,0 +1,14 @@
+module RTC {
+  @final
+  struct Time {
+    unsigned long sec;
+    unsigned long nsec;
+  };
+
+  @topic
+  @final
+  struct TimedLong {
+    Time tm;
+    long data;
+  };
+};

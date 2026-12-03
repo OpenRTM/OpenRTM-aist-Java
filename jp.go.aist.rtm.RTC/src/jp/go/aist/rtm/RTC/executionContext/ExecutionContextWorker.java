@@ -2,6 +2,7 @@ package jp.go.aist.rtm.RTC.executionContext;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 import jp.go.aist.rtm.RTC.RTObject_impl;
 import jp.go.aist.rtm.RTC.RTObjectStateMachine;
@@ -49,10 +50,10 @@ public class ExecutionContextWorker {
     // Object reference to EC
     //============================================================
     public void setECRef(ExecutionContextService ref) {
-        m_ref = (ExecutionContextService)ref._duplicate();
+        m_ref = RTC.ExecutionContextServiceHelper.unchecked_narrow(ref._duplicate());
     }
     public ExecutionContextService getECRef(){
-        return (ExecutionContextService)m_ref._duplicate();
+        return RTC.ExecutionContextServiceHelper.unchecked_narrow(m_ref._duplicate());
     }
 
     //============================================================
@@ -511,7 +512,7 @@ public class ExecutionContextWorker {
     
             // rtc is owner of this EC
             RTC.LightweightRTObject comp
-              = (RTC.LightweightRTObject)rtc.getObjRef()._duplicate();
+              = RTC.LightweightRTObjectHelper.unchecked_narrow(rtc.getObjRef()._duplicate());
             m_comps.add(new RTObjectStateMachine(id, comp));
             rtcout.println(Logbuf.DEBUG,"bindComponent() succeeded.");
             return ReturnCode_t.RTC_OK;
@@ -665,13 +666,7 @@ public class ExecutionContextWorker {
     
     public void updateComponentList() {
         synchronized (m_mutex) {
-            synchronized (m_addedMutex) {// adding component
-                for (int ic=0; ic < m_addedComps.size(); ++ic) {
-                    m_comps.add(m_addedComps.get(ic));
-                    rtcout.println(Logbuf.TRACE,"Component added.");
-                }
-                m_addedComps.clear();
-            }
+            updateAddedComponents();
             synchronized (m_removedMutex) {// removing component
                 for (int ic=0; ic < m_removedComps.size(); ++ic) {
                     RTObjectStateMachine rtobj = m_removedComps.get(ic);
@@ -688,6 +683,21 @@ public class ExecutionContextWorker {
                 }
                 m_removedComps.clear();
             }
+        }
+    }
+
+    void updateAddedComponents() {
+        synchronized (m_mutex) {
+            synchronized (m_addedMutex) {
+                m_comps.addAll(m_addedComps);
+                m_addedComps.clear();
+            }
+        }
+    }
+
+    List<RTObjectStateMachine> snapshotComponents() {
+        synchronized (m_mutex) {
+            return new ArrayList<>(m_comps);
         }
     }
 

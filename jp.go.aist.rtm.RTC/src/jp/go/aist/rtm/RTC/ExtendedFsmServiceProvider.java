@@ -8,10 +8,10 @@ import RTC.FsmStructure;
 import RTC.FsmStructureHolder;
 import RTC.ReturnCode_t;
 
-import _SDOPackage.NVListHolder;
+import _SDOPackage.NameValue;
 import _SDOPackage.SDOService;
 
-import jp.go.aist.rtm.RTC.util.NVUtil;
+import jp.go.aist.rtm.RTC.jfsm.machine.MachineBase;
 import jp.go.aist.rtm.RTC.util.POAUtil;
 import jp.go.aist.rtm.RTC.util.Properties;
   /**
@@ -25,42 +25,6 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      * {@.en ctor of ExtendedFsmServiceProvider}
      */
     public ExtendedFsmServiceProvider(){
-        m_rtobj = null;
-        System.out.println("ExtendedFsmServiceProvider()");
-        m_objref = this._this();
-
-        // dummy code
-        m_fsmStructure.name = "dummy_name";
-        m_fsmStructure.structure = 
-        "<scxml xmlns=\"http://www.w3.org/2005/07/scxml\"" 
-        + "           version=\"1.0\""
-        + "           initial=\"airline-ticket\">"
-        + "  <state id=\"state0\">"
-        + "    <datamodel>"
-        + "      <data id=\"data0\">"
-        + "      </data>"
-        + "    </datamodel>"
-        + "    <transition event=\"toggle\" target=\"state1\" />"
-        + "  </state>"
-        + "  <state id=\"state1\">"
-        + "    <datamodel>"
-        + "      <data id=\"data1\">"
-        + "      </data>"
-        + "    </datamodel>"
-        + "    <transition event=\"toggle\" target=\"state0\" />"
-        + "  </state>"
-        + " </scxml>" ;
-        m_fsmStructure.event_profiles = new FsmEventProfile[1];
-        FsmEventProfile event0 = new FsmEventProfile();
-        event0.name = "toggle";
-        event0.data_type = "TimedShort";
-        m_fsmStructure.event_profiles[0] = event0;
-        NVListHolder holder = new NVListHolder(m_fsmStructure.properties);
-        NVUtil.appendStringValue(holder,
-                                  "fsm_structure.format",
-                                  "scxml");
-        m_fsmStructure.properties = holder.value;
-        System.out.println(m_fsmStructure.structure);
     }
 
 
@@ -73,7 +37,7 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      *   {@.en CORBA object referense of this OpenRTM.InPortCdr}
      * 
      */
-    public RTC.ExtendedFsmService _this() {
+    public synchronized RTC.ExtendedFsmService _this() {
         
         if (this.m_objref == null) {
             try {
@@ -97,15 +61,8 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      */
     public boolean init(RTObject_impl rtobj,
                       final _SDOPackage.ServiceProfile profile){
-        m_rtobj = rtobj;
+        setFsmActionListenerHolder(rtobj.m_fsmActionListeners);
         m_profile = profile;
-        //m_profile.service = this._this();
-/*
-        NVListHolder nvholder = 
-                new NVListHolder(profile.properties);
-        Properties prop = new Properties();
-        NVUtil.copyToProperties(prop, nvholder);
-*/
         return true;
 
     }
@@ -116,12 +73,6 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      */
     public boolean reinit(final _SDOPackage.ServiceProfile profile){
         m_profile = profile;
-/*
-        NVListHolder nvholder = 
-                new NVListHolder(profile.properties);
-        Properties prop = new Properties();
-        NVUtil.copyToProperties(prop, nvholder);
-*/
         return true;
     }
 
@@ -137,7 +88,23 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      * {@.ja 終了処理}
      * {@.en Finalization}
      */
-    public void finalize(){
+    public synchronized void finalize(){
+        setFsmActionListenerHolder(null);
+        machine = null;
+        if (m_objref != null) {
+            try {
+                _default_POA().deactivate_object(_default_POA().servant_to_id(this));
+            } catch (org.omg.PortableServer.POAPackage.ObjectNotActive
+                     | org.omg.PortableServer.POAPackage.ServantNotActive
+                     | org.omg.PortableServer.POAPackage.WrongPolicy e) {
+                // The POA no longer has an active servant for this service.
+            }
+            m_objref = null;
+        }
+    }
+
+    void bindMachine(MachineBase machine) {
+        this.machine = machine;
     }
 
 
@@ -164,7 +131,8 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      *
      */
     public String get_current_state() {
-        return m_fsmState;
+        MachineBase boundMachine = machine;
+        return boundMachine == null ? m_fsmState : boundMachine.getCurrentStateName();
     }
     /**
      * {@.ja FSMの構造を設定する}
@@ -196,8 +164,13 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      */
     public ReturnCode_t
     set_fsm_structure(final RTC.FsmStructure fsm_structure) {
+        if (fsm_structure == null || fsm_structure.name == null
+                || fsm_structure.structure == null || fsm_structure.event_profiles == null
+                || fsm_structure.properties == null) {
+            return ReturnCode_t.BAD_PARAMETER;
+        }
         m_fsmStructure = fsm_structure; 
-        setFsmStructure(m_fsmStructure);
+        setFsmStructure(fsm_structure);
         return ReturnCode_t.RTC_OK;
     }
 
@@ -237,8 +210,9 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
      */
     public ReturnCode_t
     get_fsm_structure(RTC.FsmStructureHolder fsm_structure) {
-        fsm_structure.value = m_fsmStructure;
-        getFsmStructure(m_fsmStructure);
+        FsmStructure structure = m_fsmStructure;
+        fsm_structure.value = structure;
+        getFsmStructure(structure);
         return ReturnCode_t.RTC_OK;
     }
 
@@ -374,23 +348,26 @@ public class ExtendedFsmServiceProvider extends ExtendedFsmServicePOA implements
     protected void setFsmStructure(FsmStructure fstruct)
     {
       
-      if (m_fsmActionListeners != null) {
-          m_fsmActionListeners.structure_[FsmStructureListenerType.SET_FSM_STRUCTURE].notify(fstruct);
+      FsmActionListeners listeners = m_fsmActionListeners;
+      if (listeners != null) {
+          listeners.structure_[FsmStructureListenerType.SET_FSM_STRUCTURE].notify(fstruct);
       }
     }
     protected void getFsmStructure(FsmStructure fstruct)
     {
-      if (m_fsmActionListeners != null) {
-          m_fsmActionListeners.structure_[FsmStructureListenerType.GET_FSM_STRUCTURE].notify(fstruct);
+      FsmActionListeners listeners = m_fsmActionListeners;
+      if (listeners != null) {
+          listeners.structure_[FsmStructureListenerType.GET_FSM_STRUCTURE].notify(fstruct);
       }
     }
 
     private _SDOPackage.ServiceProfile m_profile;
-    private RTObject_impl m_rtobj;
-    private FsmStructure m_fsmStructure = new  FsmStructure();
-    private String m_fsmState = new String();
+    private volatile MachineBase machine;
+    private volatile FsmStructure m_fsmStructure =
+            new FsmStructure("", "", new FsmEventProfile[0], new NameValue[0]);
+    private volatile String m_fsmState = "";
 
     private RTC.ExtendedFsmService m_objref;
-    protected FsmActionListeners m_fsmActionListeners = null;
+    protected volatile FsmActionListeners m_fsmActionListeners = null;
 };
 

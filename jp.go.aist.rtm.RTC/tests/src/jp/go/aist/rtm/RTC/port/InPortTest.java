@@ -152,7 +152,9 @@ public class InPortTest extends TestCase {
         }
         public void deactivate(){}; // do nothing
         public  void activate(){}; // do nothing
-        public ReturnCode read(DataRef<InputStream> data) {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <DataType> ReturnCode read(DataRef<DataType> data) {
     
             org.omg.CORBA.Any any = m_orb.create_any(); 
             OutputStream cdr = any.create_output_stream();
@@ -162,7 +164,9 @@ public class InPortTest extends TestCase {
             TimedDoubleHolder holder = new TimedDoubleHolder();
             holder.value = ddata;
             holder._write(cdr); 
-            data.v = cdr.create_input_stream();
+            // The connector supports both the typed and CDR read paths.
+            data.v = (DataType) (data.v instanceof TimedDouble
+                    ? ddata : cdr.create_input_stream());
             return ReturnCode.PORT_OK;
         }
         public void write_test_data(double data) {

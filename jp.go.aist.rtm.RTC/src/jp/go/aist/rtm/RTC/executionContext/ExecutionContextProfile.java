@@ -80,7 +80,7 @@ public class ExecutionContextProfile {
     public void setObjRef(ExecutionContextService ec_ptr){
         rtcout.println(Logbuf.TRACE, "setObjRef()");
         synchronized (m_profile){
-            m_ref = (ExecutionContextService)ec_ptr._duplicate();
+            m_ref = RTC.ExecutionContextServiceHelper.unchecked_narrow(ec_ptr._duplicate());
         }
     }
 
@@ -101,7 +101,7 @@ public class ExecutionContextProfile {
     public ExecutionContextService getObjRef(){
         rtcout.println(Logbuf.TRACE, "getObjRef()");
         synchronized (m_profile){
-            return (ExecutionContextService)m_ref._duplicate();
+            return RTC.ExecutionContextServiceHelper.unchecked_narrow(m_ref._duplicate());
         }
     }
 
@@ -297,7 +297,7 @@ public class ExecutionContextProfile {
             return ReturnCode_t.BAD_PARAMETER;
         }
         synchronized (m_profile) {
-            m_profile.owner = (RTObject)rtobj._duplicate();
+            m_profile.owner = RTC.RTObjectHelper.unchecked_narrow(rtobj._duplicate());
             return ReturnCode_t.RTC_OK;
         }
     }
@@ -317,7 +317,7 @@ public class ExecutionContextProfile {
     public final RTObject getOwner() {
         rtcout.println(Logbuf.TRACE, "getOwner()");
         synchronized (m_profile) {
-            return (RTObject)m_profile.owner._duplicate();
+            return RTC.RTObjectHelper.unchecked_narrow(m_profile.owner._duplicate());
         }
     }
 
@@ -587,7 +587,7 @@ public class ExecutionContextProfile {
     private class find_participant  implements equalFunctor {
         private RTObject m_comp;
         public find_participant(RTObject comp) {
-            m_comp = (RTObject)comp._duplicate();
+            m_comp = RTC.RTObjectHelper.unchecked_narrow(comp._duplicate());
         }
         public boolean equalof(final java.lang.Object comp) {
             return m_comp._is_equivalent((RTObject)comp);

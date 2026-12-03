@@ -112,7 +112,12 @@ public class ManagerConfigTest extends TestCase {
      * </p>
      */
     public void test_init_default() throws Exception {
-        ManagerConfigMock mgrCfg = new ManagerConfigMock();
+        ManagerConfigMock mgrCfg = new ManagerConfigMock() {
+            @Override
+            protected boolean findConfigFile() {
+                return false;
+            }
+        };
         
         // オプション指定なしで初期化する
         mgrCfg.init(null);

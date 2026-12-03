@@ -494,7 +494,7 @@ public class CorbaNaming {
                                         final NameComponent[] name, Object obj)
     throws SystemException, CannotProceed, InvalidName, AlreadyBound, NotFound {
         int len = name.length;
-        NamingContext cxt = (NamingContext)context._duplicate();
+        NamingContext cxt = org.omg.CosNaming.NamingContextHelper.unchecked_narrow(context._duplicate());
     
         for(int intIdx=0; intIdx<len; ++intIdx) {
             if( intIdx==(len-1)) {
@@ -729,7 +729,7 @@ public class CorbaNaming {
                                 final NameComponent[] name, Object obj)
         throws SystemException, CannotProceed, InvalidName, NotFound {
         int len = name.length;
-        NamingContext cxt = (NamingContext)context._duplicate();
+        NamingContext cxt = org.omg.CosNaming.NamingContextHelper.unchecked_narrow(context._duplicate());
         
         for( int intIdx=0;intIdx<len;intIdx++ ) {
             if( intIdx==(len-1) ) {
