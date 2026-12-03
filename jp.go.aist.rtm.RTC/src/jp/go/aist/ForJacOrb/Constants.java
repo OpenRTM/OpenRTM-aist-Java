@@ -6,6 +6,8 @@ package jp.go.aist.rtm;
  */
 public interface Constants {
 
+    boolean JACORB = true;
+
     public static final String SERVER_HOST = "OAIAddr";
     public static final String SERVER_PORT = "OAPort";
     public static final String LISTENER_PORT = "OAPort";
@@ -25,7 +27,6 @@ public interface Constants {
      * {@.en supported endian}
      */
     public static final String[] SUPPORTED_CDR_ENDIAN = {
-        "big",
-        null
+        "big"
     };
 }

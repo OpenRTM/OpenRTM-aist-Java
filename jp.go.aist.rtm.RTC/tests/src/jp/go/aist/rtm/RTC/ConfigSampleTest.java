@@ -6,7 +6,6 @@ import RTC.ExecutionKind;
 import RTC.LifeCycleState;
 import RTC.ReturnCode_t;
 import RTMExamples.ConfigSample.ConfigSample;
-import RTMExamples.ConfigSample.ConfigSampleComp;
 import RTMExamples.ConfigSample.ConfigSampleImpl;
 
 /**
@@ -14,38 +13,18 @@ import RTMExamples.ConfigSample.ConfigSampleImpl;
 * 対象クラス：ConfigSample, ConfigSampleComp, VectorHolder
 */
 public class ConfigSampleTest extends SampleTest {
-    private String configPath;
     private ConfigSampleImpl comp;
     Manager manager;
 
     protected void setUp() throws Exception {
         super.setUp();
-        java.io.File fileCurrent = new java.io.File(".");
-        String rootPath = fileCurrent.getAbsolutePath();
-        rootPath = rootPath.substring(0,rootPath.length()-1);
-        configPath = rootPath + "src\\RTMExamples\\configSample\\rtc.conf";
-        //
-        //String args[] = {"-f", configPath };
-        String args[] = {
-                         "-o", "corba.nameservers:localhost:2809",
-                         "-o", "naming.formats:%n.rtc",
-                         "-o", "logger.enable: NO",
-        };
-
-        try {
-            manager = new Manager();
-            manager.initManager(args);
-            manager.initLogger();
-            manager.initORB();
-            manager.initNaming();
-            manager.initExecContext();
-            manager.initTimer();
-        } catch (Exception e) {
-            manager = null;
-        }
-        ConfigSampleComp init = new ConfigSampleComp();
-        manager.setModuleInitProc(init);
-        manager.activateManager();
+        manager = Manager.init(new String[] {
+            "-o", "naming.enable:NO",
+            "-o", "logger.enable:NO",
+            "-o", "manager.shutdown_on_nortcs:NO"
+        });
+        assertNotNull(manager);
+        assertTrue(manager.activateManager());
         String component_conf[] = {
                 "implementation_id", "ConfigSample",
                 "type_name",         "ConfigSample",
@@ -72,14 +51,13 @@ public class ConfigSampleTest extends SampleTest {
       comp = (ConfigSampleImpl)manager.createComponent("ConfigSample");
     }
     protected void tearDown() throws Exception {
-        for(int intIdx=0;intIdx<manager.m_ecs.size();intIdx++) {
-            Thread.yield();
+        try {
+            if (manager != null) {
+                manager.shutdown();
+            }
+        } finally {
+            super.tearDown();
         }
-        Thread.sleep(300);
-        manager.shutdownComponents();
-        manager.shutdownNaming();
-        manager = null;
-        super.tearDown();
     }
 
     /**
@@ -92,6 +70,8 @@ public class ConfigSampleTest extends SampleTest {
      *</pre>
      */
     public void test_profile() {
+        assertNotNull(comp);
+        assertEquals("ConfigSample", comp.get_component_profile().type_name);
 //        ComponentProfile prof = comp.get_component_profile();
 ////        assertEquals("ConsoleIn0", comp.get_component_profile().instance_name);
 //        assertEquals("ConfigSample", comp.get_component_profile().type_name);

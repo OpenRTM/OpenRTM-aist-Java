@@ -165,11 +165,14 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
                     }
                 }
             }
+            if (!threadRunning()) {
+                break;
+            }
             TimeValue t0 = new TimeValue(System.nanoTime());
             invokeWorkerDo();
             invokeWorkerPostDo();
             TimeValue t1 = new TimeValue(System.nanoTime());
-            TimeValue period = getPeriod();
+            TimeValue period = getWorkerPeriod();
             if(count > 1000){
                 TimeValue t1_w = t1;
                 TimeValue period_w = period;
@@ -211,6 +214,10 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
             
         } while (threadRunning());
         return 0;
+    }
+
+    protected TimeValue getWorkerPeriod() {
+        return getPeriod();
     }
 
     /**
@@ -270,7 +277,10 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
             if (!m_svc)
             { // If start() is called first time, start the worker thread.
                 m_svc = true;
-                this.open();
+                if (this.open() != 0) {
+                    m_svc = false;
+                    return ReturnCode_t.RTC_ERROR;
+                }
             }
         }
         if(isAllNextState(LifeCycleState.INACTIVE_STATE))
@@ -1635,10 +1645,13 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
                 m_workerthread.mutex_.notifyAll();
             }
         }
-        try {
-            wait();
-        } catch( InterruptedException e) {
-            e.printStackTrace();
+        Thread worker = m_thread;
+        if (worker != null && worker != Thread.currentThread()) {
+            try {
+                worker.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
     /**
@@ -1666,7 +1679,7 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
     private class is_equiv implements equalFunctor {
         private RTC.RTObject m_obj;
         public is_equiv(RTC.RTObject obj) {
-            m_obj = (RTC.RTObject)obj._duplicate();
+            m_obj = RTC.RTObjectHelper.unchecked_narrow(obj._duplicate());
         }
         public boolean equalof(final java.lang.Object object) {
             return m_obj._is_equivalent((RTC.RTObject)object);

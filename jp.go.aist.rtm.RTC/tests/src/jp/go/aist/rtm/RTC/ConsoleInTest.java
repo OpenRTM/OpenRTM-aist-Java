@@ -8,7 +8,6 @@ import RTC.LifeCycleState;
 //import RTC.PortListHolder;
 import RTC.ReturnCode_t;
 import RTMExamples.SimpleIO.ConsoleIn;
-import RTMExamples.SimpleIO.ConsoleInComp;
 import _SDOPackage.NVListHolder;
 
 /**
@@ -16,32 +15,18 @@ import _SDOPackage.NVListHolder;
 * 対象クラス：ConsoleIn, ConsoleInComp
 */
 public class ConsoleInTest extends SampleTest {
-    private String configPath;
     private RTObject_impl comp;
     private Manager manager;
 
     protected void setUp() throws Exception {
         super.setUp();
-        java.io.File fileCurrent = new java.io.File(".");
-        String rootPath = fileCurrent.getAbsolutePath();
-        rootPath = rootPath.substring(0,rootPath.length()-1);
-        configPath = rootPath + "src\\RTMExamples\\SimpleIO\\rtc.conf";
-        //
-        String args[] = {"-f", configPath };
-        try {
-            manager = new Manager();
-            manager.initManager(args);
-            manager.initLogger();
-            manager.initORB();
-            manager.initNaming();
-            manager.initExecContext();
-            manager.initTimer();
-        } catch (Exception e) {
-            manager = null;
-        }
-        ConsoleInComp init = new ConsoleInComp();
-        manager.setModuleInitProc(init);
-        manager.activateManager();
+        manager = Manager.init(new String[] {
+            "-o", "naming.enable:NO",
+            "-o", "logger.enable:NO",
+            "-o", "manager.shutdown_on_nortcs:NO"
+        });
+        assertNotNull(manager);
+        assertTrue(manager.activateManager());
         String component_conf[] = {
                 "implementation_id", "ConsoleIn",
                 "type_name",         "ConsoleIn",
@@ -60,16 +45,13 @@ public class ConsoleInTest extends SampleTest {
       comp = manager.createComponent("ConsoleIn");
     }
     protected void tearDown() throws Exception {
-        for(int intIdx=0;intIdx<manager.m_ecs.size();intIdx++) {
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
+        try {
+            if (manager != null) {
+                manager.shutdown();
             }
+        } finally {
+            super.tearDown();
         }
-        manager.shutdownComponents();
-        manager.shutdownNaming();
-        manager = null;
-        super.tearDown();
     }
 
     /**
@@ -81,6 +63,8 @@ public class ConsoleInTest extends SampleTest {
      *</pre>
      */
     public void test_profile() {
+        assertNotNull(comp);
+        assertEquals("ConsoleIn", comp.get_component_profile().type_name);
 /*
         ComponentProfile prof = comp.get_component_profile();
         assertTrue(prof.instance_name.startsWith("ConsoleIn"));

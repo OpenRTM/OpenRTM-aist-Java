@@ -82,6 +82,7 @@ public class FactoryInit {
         //ExtendedFsmServiceProvider.ExtendedFsmServiceProviderInit();
 
         CORBA_CdrSerializer.CORBA_CdrSerializerInit();
+        jp.go.aist.rtm.RTC.bridge.TopicPortTransport.register();
 
     }
 }

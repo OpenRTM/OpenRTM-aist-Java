@@ -739,6 +739,15 @@ public abstract class PortBase extends PortServicePOA {
         nvholder = 
                 new NVListHolder(connector_profile.value.properties);
         NVUtil.copyToProperties(prop, nvholder);
+        if (jp.go.aist.rtm.RTC.bridge.TopicPortTransport.isTopicTransport(
+                prop.getProperty("dataport.interface_type"))) {
+            RTC.PortService[] ports = connector_profile.value.ports;
+            if (ports.length != 1 || !ports[0]._is_equivalent(m_objref)
+                    || !jp.go.aist.rtm.RTC.bridge.TopicPortTransport.matchesType(
+                        nvholder, new NVListHolder(m_profile.properties))) {
+                return ReturnCode_t.BAD_PARAMETER;
+            }
+        }
         if (!StringUtil.toBool(
             prop.getProperty("dataport.allow_dup_connection"), 
             "YES","NO",default_value)){
@@ -1268,7 +1277,7 @@ public abstract class PortBase extends PortServicePOA {
             String[] port = portname.split("\\.");
             // Now Port name is <instance_name>.<port_name>. 
             portname = m_ownerInstanceName +"."+ port[port.length-1];
-            this.m_profile.owner = (RTObject)owner._duplicate();
+            this.m_profile.owner = RTC.RTObjectHelper.unchecked_narrow(owner._duplicate());
             this.m_profile.name = portname;
         }
     }
@@ -1819,8 +1828,10 @@ public abstract class PortBase extends PortServicePOA {
      * <p>当該ポートに関連付けられているPortProfileオブジェクトです。</p>
      */
     protected PortProfile m_profile = new PortProfile();
-    protected static String m_profile_mutex = new String();
-    protected static String m_connectorsMutex = new String();
+    protected final Object m_profile_mutex = new Object();
+    // Each port serializes its own connector changes. ORBs may dispatch
+    // notifications to the next port on a different thread.
+    protected final Object m_connectorsMutex = new Object();
 
     /**
      * <p>当該ポートのCORBAオブジェクト参照です。</p>

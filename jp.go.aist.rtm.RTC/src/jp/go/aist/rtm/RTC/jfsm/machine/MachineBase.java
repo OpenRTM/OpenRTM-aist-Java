@@ -21,7 +21,13 @@ public class MachineBase {
 
     //private static final Logger LOGGER = LoggerFactory.getLogger(MachineBase.class);
 
-    protected StateInfo currentState;
+    protected volatile StateInfo currentState;
+
+    /** Returns the current state name, or an empty string after shutdown. */
+    public String getCurrentStateName() {
+        StateInfo state = currentState;
+        return state == null ? "" : state.getName();
+    }
     private final Map<Class, StateInfo> states = new HashMap<>();
     private StateInfo pendingState;
     private final Map<String, EventBase> deferredEvents = new HashMap<>();

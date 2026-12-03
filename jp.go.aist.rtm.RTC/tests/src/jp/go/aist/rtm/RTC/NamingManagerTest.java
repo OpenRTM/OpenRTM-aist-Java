@@ -74,6 +74,7 @@ public class NamingManagerTest extends TestCase {
 
         String param[] = {
                             "-o","logger.enable:NO",
+                            "-o","manager.corba_servant:NO",
                             "-o","manager.shutdown_on_nortcs:no",
                          };
         this.m_mgr = Manager.init(param);
@@ -84,7 +85,13 @@ public class NamingManagerTest extends TestCase {
     }
 
     protected void tearDown() throws Exception {
-        super.tearDown();
+        try {
+            if (this.m_mgr != null) {
+                this.m_mgr.shutdown();
+            }
+        } finally {
+            super.tearDown();
+        }
         this.m_pORB = null;
         this.m_pPOA = null;
         this.m_mgr = null;

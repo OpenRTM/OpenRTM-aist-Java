@@ -41,6 +41,11 @@ import RTC.ReturnCode_t;
  * notification to Publisher.}
  */
 public abstract class OutPortBase extends PortBase {
+    private final CSPDuplexConnectors<CSPOutPort> csp = new CSPDuplexConnectors<>();
+
+    public CSPOutPort getCspOutput(String connectorId) {
+        return csp.find(connectorId);
+    }
 
     /**
      * {@.ja コンストラクタ}
@@ -95,6 +100,8 @@ public abstract class OutPortBase extends PortBase {
      *   {@.en Property for setting ports}
      */
     public void init(Properties prop) {
+        appendProperty("dataport.dataflow_type", "duplex");
+        appendProperty("dataport.interface_type", "csp_channel");
         rtcout.println(Logbuf.TRACE, "init()");
 
         rtcout.println(Logbuf.PARANOID, "given properties:");
@@ -649,9 +656,13 @@ public abstract class OutPortBase extends PortBase {
         if(returnvalue!=ReturnCode_t.RTC_OK) {
             return returnvalue;
         }
+        if (CSPDuplexConnectors.matches(cprof.value)) {
+            return csp.publish(cprof, () -> new CSPOutPort(getName(),
+                    NVUtil.toString(new NVListHolder(m_profile.properties), "dataport.data_type")));
+        }
 
         // prop: [port.outport].
-        Properties prop = m_properties;
+        Properties prop = new Properties(m_properties);
         {
             Properties conn_prop = new Properties();
             NVListHolder nvlist = new NVListHolder(cprof.value.properties);
@@ -799,9 +810,12 @@ public abstract class OutPortBase extends PortBase {
      */
     protected ReturnCode_t subscribeInterfaces(
             final ConnectorProfileHolder cprof) {
+        if (CSPDuplexConnectors.matches(cprof.value)) {
+            return csp.subscribe(cprof);
+        }
         rtcout.println(Logbuf.TRACE, "subscribeInterfaces()");
         // prop: [port.outport].
-        Properties prop = m_properties;
+        Properties prop = new Properties(m_properties);
         {
             Properties conn_prop = new Properties();
             NVListHolder nvlist = new NVListHolder(cprof.value.properties);
@@ -873,6 +887,7 @@ public abstract class OutPortBase extends PortBase {
             // create OutPortPushConnector
             OutPortConnector connector = createConnector(cprof, prop, consumer);
             if (connector == null) {
+                InPortConsumerFactory.<InPortConsumer, String>instance().deleteObject(consumer);
                 return ReturnCode_t.RTC_ERROR;
             }
             consumer.setConnector(connector);
@@ -939,6 +954,9 @@ public abstract class OutPortBase extends PortBase {
      */
     protected void 
     unsubscribeInterfaces(final ConnectorProfile connector_profile) {
+        if (csp.close(connector_profile) || CSPDuplexConnectors.matches(connector_profile)) {
+            return;
+        }
         rtcout.println(Logbuf.TRACE, "unsubscribeInterfaces()");
 
         String id = connector_profile.connector_id;

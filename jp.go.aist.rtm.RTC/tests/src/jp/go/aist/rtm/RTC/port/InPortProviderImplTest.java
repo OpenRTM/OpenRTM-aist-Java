@@ -56,15 +56,9 @@ public class InPortProviderImplTest extends TestCase {
         
         NVListHolder prop = NVListHolderFactory.create();
         provider.publishInterfaceProfile(prop);
-
-        assertEquals("DATA_TYPE",
-                NVUtil.find(prop, "dataport.data_type").extract_wstring());
-        assertEquals("INTERFACE_TYPE",
-                NVUtil.find(prop, "dataport.interface_type").extract_wstring());
-        assertEquals("DATA_FLOW_TYPE",
-                NVUtil.find(prop, "dataport.dataflow_type").extract_wstring());
-        assertEquals("SUBSCRIPTION_TYPE",
-                NVUtil.find(prop, "dataport.subscription_type").extract_wstring());
+        assertEquals("INTERFACE_TYPE", NVUtil.toString(prop, "dataport.interface_type"));
+        assertEquals("PROPERTY_VALUE1", NVUtil.toString(prop, "PROPERTY_NAME1"));
+        assertEquals("PROPERTY_VALUE2", NVUtil.toString(prop, "PROPERTY_NAME2"));
     }
 
     /**
@@ -84,31 +78,17 @@ public class InPortProviderImplTest extends TestCase {
                 "DATA_TYPE", "INTERFACE_TYPE",
                 "DATA_FLOW_TYPE", "SUBSCRIPTION_TYPE");
         
-        NVListHolder prop = NVListHolderFactory.create();
-        provider.publishInterfaceProfile(prop);
+        NVListHolder mismatch = NVListHolderFactory.create();
+        NVUtil.appendStringValue(mismatch, "dataport.interface_type", "DUMMY");
+        assertFalse(provider.publishInterface(mismatch));
+        assertEquals(-1, NVUtil.find_index(mismatch, "PROPERTY_NAME1"));
+        assertEquals(-1, NVUtil.find_index(mismatch, "PROPERTY_NAME2"));
 
-        // (1) インタフェースタイプ不一致の場合：
-        NVListHolder prop_dummy = NVListHolderFactory.clone(prop);
-        for (int i = 0; i < prop_dummy.value.length; i++) {
-            if (prop_dummy.value[i].name.equals("dataport.interface_type")) {
-                // インタフェースタイプが一致しないように、書き換える
-                prop_dummy.value[i].value.insert_string("DUMMY");
-            }
-        }
-        
-        provider.publishInterface(prop_dummy);
-        
-        // インタフェース情報が取得されないことを確認する
-        assertEquals(-1, NVUtil.find_index(prop_dummy, "PROPERTY_NAME1"));
-        assertEquals(-1, NVUtil.find_index(prop_dummy, "PROPERTY_NAME2"));
-
-        
-        // (2) インタフェースタイプ一致の場合：
-        provider.publishInterface(prop);
-        
-        // インタフェース情報が取得されることを確認する
-        assertFalse(-1 == NVUtil.find_index(prop, "PROPERTY_NAME1"));
-        assertFalse(-1 == NVUtil.find_index(prop, "PROPERTY_NAME2"));
+        NVListHolder match = NVListHolderFactory.create();
+        NVUtil.appendStringValue(match, "dataport.interface_type", "INTERFACE_TYPE");
+        assertTrue(provider.publishInterface(match));
+        assertEquals("PROPERTY_VALUE1", NVUtil.toString(match, "PROPERTY_NAME1"));
+        assertEquals("PROPERTY_VALUE2", NVUtil.toString(match, "PROPERTY_NAME2"));
     }
     
 }

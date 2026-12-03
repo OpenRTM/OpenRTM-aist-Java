@@ -63,12 +63,12 @@ public class PeriodicECSharedComposite_impl extends RTObject_impl {
      */
     public PeriodicECSharedComposite_impl(Manager manager) {
         super(manager);
-        m_ref = (DataFlowComponent)this._this()._duplicate();
-        m_objref = (RTObject)m_ref._duplicate();
+        m_ref = OpenRTM.DataFlowComponentHelper.unchecked_narrow(this._this()._duplicate());
+        m_objref = RTC.RTObjectHelper.unchecked_narrow(m_ref._duplicate());
         m_org = new PeriodicECOrganization(this);
 
         CORBA_SeqUtil.push_back(m_sdoOwnedOrganizations,
-                              (Organization)m_org.getObjRef()._duplicate());
+                              _SDOPackage.OrganizationHelper.unchecked_narrow(m_org.getObjRef()._duplicate()));
         if( m_members == null ) {
             m_members = new StringHolder();
             m_members.value = new String();
@@ -139,7 +139,7 @@ public class PeriodicECSharedComposite_impl extends RTObject_impl {
             }
 
             SDO sdo;
-            sdo = (SDO)rtc.getObjRef()._duplicate();
+            sdo = _SDOPackage.SDOHelper.unchecked_narrow(rtc.getObjRef()._duplicate());
             if (sdo == null) {
                 continue;
             }

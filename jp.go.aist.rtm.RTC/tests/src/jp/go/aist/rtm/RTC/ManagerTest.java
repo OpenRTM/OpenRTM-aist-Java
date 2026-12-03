@@ -38,8 +38,9 @@ public class ManagerTest extends TestCase {
 
     private static class ManagerMock extends Manager {
         public static void clearInstance() {
-            if(manager != null){
-                manager = null;
+            Manager previous = manager;
+            if (previous != null) {
+                previous.shutdown();
             }
         }
     }
@@ -100,7 +101,7 @@ public class ManagerTest extends TestCase {
 
     private class DataFlowComponentMock extends DataFlowComponentBase {
         public DataFlowComponentMock(ORB orb, POA poa) {
-            super(Manager.init(null));
+            super(Manager.init(new String[]{"-o", "manager.corba_servant:NO"}));
 //            super(orb, poa);
         }
 
@@ -127,8 +128,7 @@ public class ManagerTest extends TestCase {
             }
         
             // ブロックされているrunManager呼出をブロック解除する
-            m_mgr.getORB().shutdown(true);
-            m_mgr.join();
+            m_mgr.shutdown();
             
             return 0;
         }
@@ -341,6 +341,7 @@ public class ManagerTest extends TestCase {
     }
 
     public String m_param[] = {
+            "-o","manager.supported_languages:Java",
             "-o","corba.nameservers:localhost",
             "-o","naming.formats: %n.rtc",
             "-o","corba.id:omniORB",
@@ -352,24 +353,33 @@ public class ManagerTest extends TestCase {
             "-o","timer.tick:1000",
             "-o","logger.enable:no",
             "-o","manager.name:test",
+            "-o","manager.corba_servant:NO",
             "-o","manager.shutdown_on_nortcs:no",
     };
     public String m_param1[] = {
+            "-o","manager.supported_languages:Java",
+            "-o","manager.corba_servant:NO",
             "-o","logger.enable:no",
             "-o","manager.shutdown_on_nortcs:no",
     };
     public String m_param3[] = {
+            "-o","manager.supported_languages:Java",
+            "-o","manager.corba_servant:NO",
             "-o","logger.enable:no",
             "-o","manager.modules.config_ext:so",
             "-o","manager.shutdown_on_nortcs:no",
     };
     public String m_param4[] = {
+            "-o","manager.supported_languages:Java",
+            "-o","manager.corba_servant:NO",
             "-o","logger.enable:no",
             "-o","exec_cxt.evdriven.type:ExtTrigEC",
             "-o","corba.nameservers:localhost:2809",
             "-o","manager.shutdown_on_nortcs:no",
     };
     public String m_param5[] = {
+            "-o","manager.supported_languages:Java",
+            "-o","manager.corba_servant:NO",
             "-o","logger.enable:NO",
             "-o","logger.file_name:${TERM}",
             "-o","manager.shutdown_on_nortcs:no",
@@ -1074,6 +1084,7 @@ public class ManagerTest extends TestCase {
             "-o","timer.tick:1000",
             "-o","logger.enable:no",
             "-o","manager.name:test",
+            "-o","manager.corba_servant:NO",
             "-o","logger.date_format:xxx",
             "-o","manager.shutdown_on_nortcs:no",
             "-o","logger.log_level:" + manager.rtcout.DEBUG_H};
@@ -1111,6 +1122,7 @@ public class ManagerTest extends TestCase {
             "-o","timer.tick:1000",
             "-o","logger.enable:no",
             "-o","manager.name:test",
+            "-o","manager.corba_servant:NO",
             "-o","exec_cxt.evdriven.type:jp.go.aist.rtm.RTC.ExtTrigExecutionContext",
             "-o","manager.shutdown_on_nortcs:no",
         };
@@ -1143,6 +1155,7 @@ public class ManagerTest extends TestCase {
             "-o","timer.tick:1000",
             "-o","logger.enable:no",
             "-o","manager.name:test",
+            "-o","manager.corba_servant:NO",
             "-o","logger.date_format:xxx",
             "-o","manager.shutdown_on_nortcs:no",
             "-o","logger.log_level:" + manager.rtcout.DEBUG_H
@@ -1179,6 +1192,7 @@ public class ManagerTest extends TestCase {
             "-o","timer.tick:1000",
             "-o","logger.enable:no",
             "-o","manager.name:test",
+            "-o","manager.corba_servant:NO",
             "-o","logger.date_format:xxx",
             "-o","manager.shutdown_on_nortcs:no",
             "-o","logger.log_level:" + manager.rtcout.DEBUG_H

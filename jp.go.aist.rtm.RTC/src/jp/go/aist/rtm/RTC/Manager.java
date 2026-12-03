@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.lang.Boolean;
 import java.lang.reflect.InvocationTargetException;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -27,7 +29,10 @@ import jp.go.aist.rtm.RTC.executionContext.ExtTrigExecutionContext;
 import jp.go.aist.rtm.RTC.executionContext.OpenHRPExecutionContext;
 import jp.go.aist.rtm.RTC.executionContext.PeriodicECSharedComposite;
 import jp.go.aist.rtm.RTC.executionContext.PeriodicExecutionContext;
+import jp.go.aist.rtm.RTC.executionContext.RTPreemptEC;
+import jp.go.aist.rtm.RTC.log.FluentForwardHandler;
 import jp.go.aist.rtm.RTC.log.Logbuf;
+import jp.go.aist.rtm.RTC.measure.SlaveMeasurement;
 import jp.go.aist.rtm.RTC.port.PortBase;
 import jp.go.aist.rtm.RTC.util.CallbackFunction;
 import jp.go.aist.rtm.RTC.util.CORBA_SeqUtil;
@@ -90,6 +95,9 @@ public class Manager {
             super();
         }
         public void run(){
+            if (m_pPOA == null) {
+                return;
+            }
             terminate(0.0);
             try {
                 Thread.sleep(100);
@@ -190,15 +198,24 @@ public class Manager {
                     manager = new Manager();
                     manager.initManager(argv);
                     manager.initLogger();
-                    manager.initORB();
+                    if (!manager.initORB()) {
+                        manager.abortInitialization();
+                        manager = null;
+                        return null;
+                    }
                     manager.initNaming();
                     manager.initFactories();
                     manager.initExecContext();
                     manager.initComposite();
                     manager.initTimer();
+                    manager.initSlaveMeasurement();
                     manager.initManagerServant();
                     
                 } catch (Exception e) {
+                    if (manager != null) {
+                        manager.rtcout.println(Logbuf.ERROR, "Manager initialization failed: " + e);
+                        manager.abortInitialization();
+                    }
                     manager = null;
                 }
             }
@@ -231,14 +248,23 @@ public class Manager {
                     manager = new Manager();
                     manager.initManager(null);
                     manager.initLogger();
-                    manager.initORB();
+                    if (!manager.initORB()) {
+                        manager.abortInitialization();
+                        manager = null;
+                        return null;
+                    }
                     manager.initNaming();
                     manager.initFactories();
                     manager.initExecContext();
                     manager.initComposite();
                     manager.initTimer();
+                    manager.initSlaveMeasurement();
                     
                 } catch (Exception e) {
+                    if (manager != null) {
+                        manager.rtcout.println(Logbuf.ERROR, "Manager initialization failed: " + e);
+                        manager.abortInitialization();
+                    }
                     manager = null;
                 }
             }
@@ -295,32 +321,30 @@ public class Manager {
      * After terminating ORB, shutdown manager in sync.}
      */
     public void shutdown() {
-        
-        rtcout.println(Logbuf.TRACE, "Manager.shutdown()");
-        m_listeners.manager_.preShutdown();        
-        shutdownComponents();
-        shutdownNaming();
-        shutdownORB();
-        shutdownManager();
-        
-        // 終了待ち合わせ
-        if (m_runner != null) {
-            synchronized (m_runner) {
-                try {
-                    m_runner.wait();
-                
-                } catch (InterruptedException e) {
-                    rtcout.println(Logbuf.DEBUG, "Exception: Caught InterruptedException in Manager.shutdown().");
-                    rtcout.println(Logbuf.DEBUG, e.getMessage());
-                    e.printStackTrace();
-                }
-            }
-        } else {
-            join();
+        if (!shutdownStarted.compareAndSet(false, true)) {
+            return;
         }
-       
-        m_listeners.manager_.postShutdown(); 
-        shutdownLogger();
+        try {
+            rtcout.println(Logbuf.TRACE, "Manager.shutdown()");
+            m_listeners.manager_.preShutdown();
+            stopSlaveMeasurement();
+            shutdownComponents();
+            shutdownNaming();
+            shutdownORB();
+            shutdownManager();
+            m_listeners.manager_.postShutdown();
+        } finally {
+            try {
+                shutdownLogger();
+            } finally {
+                synchronized (manager_mutex) {
+                    if (manager == this) {
+                        manager = null;
+                    }
+                }
+                shutdownComplete.countDown();
+            }
+        }
     }
     
     /**
@@ -332,28 +356,10 @@ public class Manager {
      * {@.en Wait for Manager's termination to synchronize.}
      */
     public void join() {
-        
-        rtcout.println(Logbuf.TRACE, "Manager.join()");
-        
-        synchronized (Integer.valueOf(m_terminate_waiting)) {
-            ++m_terminate_waiting;
-        }
-        
-        while (true) {
-            synchronized (Integer.valueOf(m_terminate_waiting)) {
-                if (m_terminate_waiting > 1) {
-                    break;
-                }
-            }
-            
-            try {
-                Thread.sleep(100);
-                
-            } catch (InterruptedException e) {
-                rtcout.println(Logbuf.DEBUG, "Exception: Caught InterruptedException in Manager.join().");
-                rtcout.println(Logbuf.DEBUG, e.getMessage());
-                e.printStackTrace();
-            }
+        try {
+            shutdownComplete.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -1028,8 +1034,10 @@ public class Manager {
         }
         for (int ic=0; ic < connectors.length; ++ic) {
             // ConsoleIn.out?Console.in&dataflow_type=push&....
-            String[] conn_prop = connectors[ic].split("\\?");
-            if ( conn_prop == null || conn_prop.length == 0 ) {
+            String[] conn_prop = connectors[ic].trim().split("\\?", -1);
+            if (conn_prop.length != 2 || conn_prop[0].trim().isEmpty() || conn_prop[1].trim().isEmpty()) {
+                rtcout.println(Logbuf.ERROR, "Invalid pre-connection: " + connectors[ic]);
+                continue;
             }
             //String[] params = connectors[ic].split("&");
             ArrayList<String> params 
@@ -1766,6 +1774,8 @@ public class Manager {
         prop_.merge(m_config.getNode("port"));
          
        
+        SlaveMeasurement measurement = slaveMeasurement;
+        Double memoryBeforeCreation = measurement == null ? null : measurement.memoryBeforeCreation();
         comp = factory.create(this);
         rtcout.println(Logbuf.PARANOID, 
                         "factory.create(this):" +comp);
@@ -1829,6 +1839,9 @@ public class Manager {
         //------------------------------------------------------------
         // Bind component to naming service
         registerComponent(comp);
+        if (measurement != null) {
+            measurement.recordCreation(comp, memoryBeforeCreation);
+        }
 
         return comp;
     }
@@ -2146,6 +2159,10 @@ public class Manager {
                 rtcout.println(Logbuf.DEBUG, 
                         "Exception caught."+ex.toString());
         } 
+        SlaveMeasurement measurement = slaveMeasurement;
+        if (measurement != null) {
+            measurement.register(comp);
+        }
         return true;
     }
     
@@ -2194,6 +2211,10 @@ public class Manager {
                 rtcout.println(Logbuf.DEBUG, 
                         "Exception caught."+ex.toString());
         } 
+        SlaveMeasurement measurement = slaveMeasurement;
+        if (measurement != null) {
+            measurement.unregister(comp);
+        }
         return true;
     }
     
@@ -2276,26 +2297,32 @@ public class Manager {
 
         rtcout.println(Logbuf.TRACE, "Manager.procContextArgs("+ec_args+","+ec_id.toString()+")");
 
-        String[] id_and_conf = ec_args.split("\\?");
+        if (ec_args == null) {
+            return false;
+        }
+        String[] id_and_conf = ec_args.split("\\?", -1);
         if (id_and_conf.length != 1 && id_and_conf.length != 2) {
             rtcout.println(Logbuf.ERROR, "Invalid arguments. Two or more '?' in arg : " + ec_args);
             return false;
         }
-        if (id_and_conf[0].length() == 0) {
+        String type = id_and_conf[0].trim();
+        if (type.isEmpty()) {
             rtcout.println(Logbuf.ERROR, "Empty ExecutionContext's name");
             return false;
         }
-        ec_id.append(id_and_conf[0]);
-
-        if (id_and_conf.length == 2) {
-            String[] conf = id_and_conf[1].split("&");
-            for (int i=0, len=conf.length; i < len; ++i) {
-                String[] k = conf[i].split("=");
-                ec_conf.setProperty(k[0], k[1]);
-                rtcout.println(Logbuf.TRACE, "EC property "+ k[0] + ":" + k[1]);
-             }
+        Properties parsed = new Properties();
+        if (id_and_conf.length == 2 && !id_and_conf[1].isEmpty()) {
+            for (String option : id_and_conf[1].split("&", -1)) {
+                String[] keyValue = option.split("=", 2);
+                if (keyValue.length != 2 || keyValue[0].trim().isEmpty()) {
+                    rtcout.println(Logbuf.ERROR, "Invalid execution context option: " + option);
+                    return false;
+                }
+                parsed.setProperty(keyValue[0].trim(), keyValue[1]);
+            }
         }
-
+        ec_id.append(type);
+        ec_conf.merge(parsed);
         return true;
     }
     /**
@@ -2723,10 +2750,6 @@ public class Manager {
         m_module = new ModuleManager(m_config);
         m_terminator = new Terminator(this);
 
-        synchronized (m_terminator) {
-            m_terminate_waiting = 0;
-        }
-
         if (StringUtil.toBool(m_config.getProperty("timer.enable"), 
                               "YES", "NO", true)) {
             TimeValue tm = new TimeValue(0, 100);
@@ -2922,6 +2945,7 @@ public class Manager {
                     m_config.getProperty("logger.stream_lock"), 
                                                         "enable", "disable", false));
 
+            initFluentLogging();
             rtcout.println(Logbuf.INFO, m_config.getProperty("openrtm.version"));
             rtcout.println(Logbuf.INFO, "Copyright (C) 2003-2026, Noriaki Ando and OpenRTM development team,");
             rtcout.println(Logbuf.INFO, "  Intelligent Systems Research Institute, AIST,");
@@ -2938,12 +2962,74 @@ public class Manager {
         return true;
     }
     
+    private volatile SlaveMeasurement slaveMeasurement;
+
+    private void initSlaveMeasurement() {
+        if (!StringUtil.toBool(m_config.getProperty("snmp.measure.enabled"), "YES", "NO", false)
+                || (StringUtil.toBool(m_config.getProperty("manager.is_master"), "YES", "NO", false)
+                    && !StringUtil.toBool(m_config.getProperty("snmp.measure.master"), "YES", "NO", false))) {
+            return;
+        }
+        try {
+            slaveMeasurement = new SlaveMeasurement(m_config);
+        } catch (IOException | RuntimeException e) {
+            rtcout.println(Logbuf.WARN, "Could not start slave measurement: " + e.getMessage());
+        }
+    }
+
+    private void stopSlaveMeasurement() {
+        SlaveMeasurement measurement = slaveMeasurement;
+        slaveMeasurement = null;
+        if (measurement != null) {
+            measurement.close();
+        }
+    }
+
+    private void abortInitialization() {
+        stopSlaveMeasurement();
+        m_terminator = null;
+        if (m_timer != null) {
+            m_timer.stop();
+        }
+        shutdownLogger();
+    }
+
     /**
      * {@.ja System Logger の終了処理。}
      * {@.en System Logger finalization}
      */
     protected void shutdownLogger() {
         rtcout.println(Logbuf.TRACE, "Manager.shutdownLogger()");
+        for (FluentForwardHandler handler : fluentLogHandlers) {
+            rtcout.removeStream(handler);
+            handler.close();
+        }
+        fluentLogHandlers.clear();
+    }
+
+    private final ArrayList<FluentForwardHandler> fluentLogHandlers = new ArrayList<>();
+
+    private void initFluentLogging() {
+        Properties fluent = m_config.findNode("logger.logstream.fluentd");
+        if (fluent == null) {
+            return;
+        }
+        for (Properties output : fluent.getLeaf()) {
+            String tag = output.getProperty("tag").trim();
+            if (tag.isEmpty()) {
+                continue;
+            }
+            try {
+                String host = output.getProperty("host", "127.0.0.1");
+                int port = Integer.parseInt(output.getProperty("port", "24224").trim());
+                FluentForwardHandler handler = new FluentForwardHandler(
+                        host, port, tag, m_config.getProperty("manager.instance_name"));
+                rtcout.addStream(handler);
+                fluentLogHandlers.add(handler);
+            } catch (IllegalArgumentException e) {
+                rtcout.println(Logbuf.WARN, "Invalid Fluent Forward output: " + output.getName());
+            }
+        }
     }
     
     /**
@@ -2987,9 +3073,7 @@ public class Manager {
 
             
         } catch (Exception ex) {
-            rtcout.println(Logbuf.DEBUG, 
-                "Exception: Caught unknown Exception in Manager.initORB().");
-            rtcout.println(Logbuf.DEBUG, ex.getMessage());
+            rtcout.println(Logbuf.ERROR, "ORB initialization failed: " + ex.getMessage());
             return false;
         }
         
@@ -3174,6 +3258,48 @@ public class Manager {
             }
         }
     }
+    private void configureSslTransport(java.util.Properties properties) {
+        if (!Constants.JACORB) {
+            throw new IllegalStateException("CORBA SSL requires the JacORB build");
+        }
+
+        String keystore = m_config.getProperty("corba.ssl.keystore").trim();
+        String password = System.getenv("OPENRTM_SSL_KEYSTORE_PASSWORD");
+        if (keystore.isEmpty() || password == null || password.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Set corba.ssl.keystore and OPENRTM_SSL_KEYSTORE_PASSWORD for CORBA SSL");
+        }
+        if (!new File(keystore).isFile()) {
+            throw new IllegalArgumentException("corba.ssl.keystore must name a readable keystore file");
+        }
+        int port = Integer.parseInt(m_config.getProperty("corba.ssl.port", "0").trim());
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("corba.ssl.port must be between 0 and 65535");
+        }
+
+        properties.setProperty("org.omg.CORBA.ORBClass", "org.jacorb.orb.ORB");
+        properties.setProperty("jacorb.security.support_ssl", "on");
+        properties.setProperty("jacorb.ssl.socket_factory",
+                "org.jacorb.security.ssl.sun_jsse.SSLSocketFactory");
+        properties.setProperty("jacorb.ssl.server_socket_factory",
+                "org.jacorb.security.ssl.sun_jsse.SSLServerSocketFactory");
+        properties.setProperty("jacorb.security.keystore", new File(keystore).getAbsolutePath());
+        properties.setProperty("jacorb.security.keystore_password", password);
+        properties.setProperty("jacorb.security.keystore_type",
+                m_config.getProperty("corba.ssl.keystore_type", "JKS"));
+        properties.setProperty("jacorb.security.jsse.trustees_from_ks", "on");
+        properties.setProperty("OASSLPort", Integer.toString(port));
+
+        // Require TLS with authentication of both peers.
+        properties.setProperty("jacorb.security.ssl.client.supported_options", "60");
+        properties.setProperty("jacorb.security.ssl.client.required_options", "60");
+        properties.setProperty("jacorb.security.ssl.server.supported_options", "60");
+        properties.setProperty("jacorb.security.ssl.server.required_options", "60");
+        properties.setProperty("jacorb.security.ssl.corbaloc_ssliop.supported_options", "60");
+        properties.setProperty("jacorb.security.ssl.corbaloc_ssliop.required_options", "60");
+        properties.setProperty("jacorb.security.ssl.always_open_unsecured_address", "false");
+    }
+
     /**
      * {@.ja プロパティの生成.}
      * {@.en Creates ORB Properties.}
@@ -3184,6 +3310,12 @@ public class Manager {
      */
     protected java.util.Properties createORBProperties() {
         java.util.Properties result = new java.util.Properties();
+        String sslEnabled = m_config.getProperty("corba.ssl.enable", "NO").trim();
+        if ("YES".equalsIgnoreCase(sslEnabled)) {
+            configureSslTransport(result);
+        } else if (!"NO".equalsIgnoreCase(sslEnabled)) {
+            throw new IllegalArgumentException("corba.ssl.enable must be YES or NO");
+        }
 
         //Registers Initializers.
         result.put("org.omg.PortableInterceptor.ORBInitializerClass.jp.go.aist.rtm.RTC.InterceptorInitializer","");
@@ -3522,7 +3654,7 @@ public class Manager {
         
         String category = comp.getCategory();
         String type_name = comp.getTypeName();
-        String inst_name = comp.getInstanceName();
+        String inst_name = prop.getProperty("instance_name", comp.getInstanceName());
         
         String type_conf = category + "." + type_name + ".config_file";
         String name_conf = category + "." + inst_name + ".config_file";
@@ -3704,8 +3836,11 @@ public class Manager {
         rtcout.println(Logbuf.TRACE, "Manager.initExecContext()");
         
         PeriodicExecutionContext.PeriodicExecutionContextInit(this);
+        RTPreemptEC.registerFactory();
         ExtTrigExecutionContext.ExtTrigExecutionContextInit(this);
         OpenHRPExecutionContext.OpenHRPExecutionContextInit(this);
+        jp.go.aist.rtm.RTC.executionContext.SimulatorExecutionContext.register();
+        jp.go.aist.rtm.RTC.executionContext.MultilayerCompositeEC.register();
         initCpuAffinity();
         return true;
     }
@@ -4431,7 +4566,7 @@ public class Manager {
             if(m_pORB!=null) {
                 m_pORB.run();
             }
-//            Manager.instance().shutdown();
+//            m_manager.shutdown();
             return 0;
         }
 
@@ -4531,7 +4666,7 @@ public class Manager {
        *   {@.en Termination result}
        */
         public int svc() {
-            Manager.instance().shutdown();
+            m_manager.shutdown();
             return 0;
         }
         
@@ -4559,7 +4694,8 @@ public class Manager {
      * {@.ja Terminator用カウンタ}
      * {@.en Counter for Terminator}
      * */
-    protected int m_terminate_waiting;
+    private final AtomicBoolean shutdownStarted = new AtomicBoolean();
+    private final CountDownLatch shutdownComplete = new CountDownLatch(1);
     /**
      *
      * {@.ja プロパティ検索用ヘルパークラス}

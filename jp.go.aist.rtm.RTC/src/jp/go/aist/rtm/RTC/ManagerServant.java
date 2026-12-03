@@ -937,7 +937,7 @@ System.err.println("Manager's IOR information: "+ior);
                 return ReturnCode_t.BAD_PARAMETER;
             }
     
-            CORBA_SeqUtil.push_back(holder, (RTM.Manager)mgr._duplicate());
+            CORBA_SeqUtil.push_back(holder, RTM.ManagerHelper.unchecked_narrow(mgr._duplicate()));
             m_masters = holder.value;
             rtcout.println(Logbuf.TRACE, 
                 "add_master_manager() done, "+m_masters.length+" masters");
@@ -1040,7 +1040,7 @@ System.err.println("Manager's IOR information: "+ior);
                 return ReturnCode_t.BAD_PARAMETER;
             }
     
-            CORBA_SeqUtil.push_back(holder, (RTM.Manager)mgr._duplicate());
+            CORBA_SeqUtil.push_back(holder, RTM.ManagerHelper.unchecked_narrow(mgr._duplicate()));
             m_slaves = holder.value;
             rtcout.println(Logbuf.TRACE, 
                 "add_slave_manager() done, "+m_slaves.length+" slaves");
@@ -1910,7 +1910,7 @@ System.err.println("Manager's IOR information: "+ior);
         private RTM.Manager m_mgr;
         public is_equiv(RTM.Manager mgr) {
             m_mgr = (RTM.Manager)mgr;
-            m_mgr = (RTM.Manager)mgr._duplicate();
+            m_mgr = RTM.ManagerHelper.unchecked_narrow(mgr._duplicate());
         }
 /*
         public boolean operator(RTM.Manager mgr) {

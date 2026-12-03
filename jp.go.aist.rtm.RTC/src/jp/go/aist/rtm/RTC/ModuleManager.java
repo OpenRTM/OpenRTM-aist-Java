@@ -1,8 +1,8 @@
 package jp.go.aist.rtm.RTC;
 
 import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.io.File;
 import java.io.FilenameFilter;
 import java.lang.reflect.Field;
@@ -12,6 +12,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Stack;
 import java.util.Vector;
+import java.util.concurrent.TimeUnit;
 
 import jp.go.aist.rtm.RTC.util.Properties;
 import jp.go.aist.rtm.RTC.util.StringHolder;
@@ -950,50 +952,46 @@ public class ModuleManager {
                 }
                 cmdlist.add(cmd);
                 cmdlist.add(module);
-                Process process;
-                InputStream input;
-                try{
-                    rtcout.println(Logbuf.PARANOID, 
-                                   "cmdlist :"+cmdlist.toString());
-                    ProcessBuilder pb = new ProcessBuilder(cmdlist);
-                    process = pb.start();
-                    input = process.getInputStream();
-                    process.waitFor();
-                }
-                catch(Exception ex){
-                    rtcout.println(Logbuf.DEBUG, cmd + ": failed");
-                    String crlf = System.getProperty("line.separator");
-                    rtcout.println(Logbuf.PARANOID, crlf + ex.toString());
-                    continue;
-                }
-      
-                try{
-                    BufferedReader br = new BufferedReader( 
-                                        new InputStreamReader(input));
- 
-                    String line;
- 
-                    rtcout.println(Logbuf.PARANOID, "-----");
-                    for (;;) {
-                        line = br.readLine();
-                        rtcout.println(Logbuf.PARANOID, line);
-                        if(line == null){
-                            break;
-                        }
-                        String[] vstr = line.split("[\\s]*:[\\s]*");
-                        if(vstr.length != 1){
-                            prop.setProperty(vstr[0],vstr[1]);
+                Path stdout = null;
+                Path stderr = null;
+                Process process = null;
+                try {
+                    stdout = Files.createTempFile("openrtm-profile-", ".out");
+                    stderr = Files.createTempFile("openrtm-profile-", ".err");
+                    process = new ProcessBuilder(cmdlist).redirectOutput(stdout.toFile())
+                            .redirectError(stderr.toFile()).start();
+                    process.getOutputStream().close();
+                    if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                        rtcout.println(Logbuf.WARN, cmd + ": timed out while profiling " + module);
+                        continue;
+                    }
+                    if (process.exitValue() != 0) {
+                        rtcout.println(Logbuf.DEBUG, cmd + ": profiler exited with " + process.exitValue());
+                        continue;
+                    }
+
+                    try (BufferedReader reader = new BufferedReader(new FileReader(stdout.toFile()))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            int separator = line.indexOf(':');
+                            if (separator > 0) {
+                                prop.setProperty(line.substring(0, separator).trim(),
+                                        line.substring(separator + 1).trim());
+                            }
                         }
                     }
-                    rtcout.println(Logbuf.PARANOID, "-----");
- 
-                    br.close();
-                    input.close();
-                }
-                catch(Exception ex){
-                    String crlf = System.getProperty("line.separator");
-                    rtcout.println(Logbuf.DEBUG, crlf + ex.toString());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (IOException e) {
+                    rtcout.println(Logbuf.DEBUG, cmd + ": " + e.getMessage());
                     continue;
+                } finally {
+                    if (process != null && process.isAlive()) {
+                        process.destroyForcibly();
+                    }
+                    deleteProfilerOutput(stdout);
+                    deleteProfilerOutput(stderr);
                 }
                 rtcout.println(Logbuf.PARANOID, "prop.size():"+prop.size());
                 if(!prop.getProperty("implementation_id").isEmpty()){
@@ -1012,6 +1010,17 @@ public class ModuleManager {
             }
         }
         return;
+    }
+
+    private void deleteProfilerOutput(Path path) {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            path.toFile().deleteOnExit();
+        }
     }
 
     private Properties getRtcProfile(String loadpath){

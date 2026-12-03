@@ -225,8 +225,9 @@ public class OutPortCorbaCdrProvider extends OutPortCdrPOA implements OutPortPro
      */
     public void destructor_(Object obj) {
         try{
-            byte[] oid = _default_POA().servant_to_id((InPortCorbaCdrProvider)obj);
-            _default_POA().deactivate_object(oid);
+            OutPortCorbaCdrProvider provider = (OutPortCorbaCdrProvider)obj;
+            org.omg.PortableServer.POA poa = provider._default_POA();
+            poa.deactivate_object(poa.servant_to_id(provider));
         }
         catch(Exception e){
             e.printStackTrace();

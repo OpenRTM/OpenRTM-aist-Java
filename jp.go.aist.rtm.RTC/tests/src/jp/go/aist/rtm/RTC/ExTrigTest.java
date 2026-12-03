@@ -174,8 +174,8 @@ public class ExTrigTest extends SampleTest {
         this.copyToProperties(prop, new NVListHolder(portlist.value[0].get_port_profile().properties));
         assertEquals( "DataOutPort", prop.getProperty("port.port_type"));
         assertEquals( "IDL:RTC/TimedLong:1.0", prop.getProperty("dataport.data_type"));
-        assertEquals( "shared_memory,data_service,direct,corba_cdr", prop.getProperty("dataport.interface_type"));
-        assertEquals( "push,pull", prop.getProperty("dataport.dataflow_type"));
+        assertEquals( "csp_channel,shared_memory,data_service,direct,corba_cdr", prop.getProperty("dataport.interface_type"));
+        assertEquals( "duplex,push,pull", prop.getProperty("dataport.dataflow_type"));
         assertEquals( "new, nonblock, flush, periodic, block", prop.getProperty("dataport.subscription_type"));
         //
     }

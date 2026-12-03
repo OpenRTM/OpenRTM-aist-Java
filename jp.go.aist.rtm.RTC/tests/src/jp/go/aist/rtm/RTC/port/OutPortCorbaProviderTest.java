@@ -19,8 +19,6 @@ import org.omg.CORBA.portable.OutputStream;
 import RTC.TimedFloat;
 import _SDOPackage.NVListHolder;
 
-import com.sun.corba.se.impl.encoding.EncapsOutputStream; 
-import com.sun.corba.se.impl.encoding.EncapsInputStream; 
 
 /**
  * <p>OutPortProviderImplクラスのためのテストケースです。</p>
@@ -103,10 +101,7 @@ public class OutPortCorbaProviderTest extends TestCase {
                 = new EncapsOutputStreamExt(orb,true);
             data.write_octet_array(cdr_data.value, 0, 
                                         cdr_data.value.length);
-            EncapsOutputStream outcdr;
-            outcdr = (EncapsOutputStream)data;
-            InputStream dataref
-                    = outcdr.create_input_stream();
+            InputStream dataref = data.create_input_stream();
             RTC.TimedFloat fl = new RTC.TimedFloat(new RTC.Time(0,0),0);
             RTC.TimedFloatHolder holder = new RTC.TimedFloatHolder(fl);
             holder._read(dataref);

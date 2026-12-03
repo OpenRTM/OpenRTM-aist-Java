@@ -355,7 +355,7 @@ public class InPortPushConnectorTest extends TestCase {
         connector = new InPortPushConnector(profile_new, provider, listeners, pbuffer);
 
         assertNotNull("connector is null.",connector);
-        InputStream cdr = null;
+        InputStream cdr = ORBUtil.getOrb().create_any().create_output_stream().create_input_stream();
         DataRef<InputStream> cdrref = new DataRef<InputStream>(cdr);
         int read_counter =  RingBufferMock.m_mock_logger.countLog("RingBufferMock.read");
         ReturnCode read_ret = connector.read(cdrref);

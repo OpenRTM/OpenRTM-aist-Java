@@ -1610,7 +1610,7 @@ implements Runnable, ObjectCreator<ExecutionContextBase>, ObjectDestructor, Exec
     private class is_equiv implements equalFunctor {
         private RTC.RTObject m_obj;
         public is_equiv(RTC.RTObject obj) {
-            m_obj = (RTC.RTObject)obj._duplicate();
+            m_obj = RTC.RTObjectHelper.unchecked_narrow(obj._duplicate());
         }
         public boolean equalof(final java.lang.Object object) {
             return m_obj._is_equivalent((RTC.RTObject)object);

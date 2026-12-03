@@ -27,4 +27,18 @@ public class EncapsOutputStreamExt extends CDROutputStream {
     public final byte[] getByteArray(){
         return getBufferCopy();
     }
+
+    /**
+     * {@.ja 指定したバイト順で生の CDR フレームを読み取るストリームを作成します。}
+     * {@.en Creates a stream for a raw CDR frame with the specified byte order.}
+     *
+     * @param orb ORB used to decode the frame
+     * @param frame raw CDR bytes
+     * @param littleEndian whether the frame uses little endian
+     * @return input stream positioned at the start of the frame
+     */
+    static org.omg.CORBA.portable.InputStream openFrame(
+            org.omg.CORBA.ORB orb, byte[] frame, boolean littleEndian) {
+        return new org.jacorb.orb.CDRInputStream(orb, frame, littleEndian);
+    }
 }

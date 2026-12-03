@@ -1,6 +1,6 @@
 package jp.go.aist.rtm.RTC.port;
 
-import jp.go.aist.rtm.RTC.Manager;
+import jp.go.aist.rtm.RTC.util.ORBUtil;
 import jp.go.aist.rtm.RTC.ObjectCreator;
 import jp.go.aist.rtm.RTC.ObjectDestructor;
 import jp.go.aist.rtm.RTC.OutPortConsumerFactory;
@@ -250,7 +250,7 @@ public class OutPortCorbaCdrConsumer extends CorbaConsumer< OpenRTM.OutPortCdr> 
                 return false;
             }
 
-            ORB orb = Manager.instance().getORB();
+            ORB orb = ORBUtil.getOrb();
             Object var = orb.string_to_object(ior);
             if (var==null) {
                 rtcout.println(Logbuf.ERROR, 
@@ -310,7 +310,7 @@ public class OutPortCorbaCdrConsumer extends CorbaConsumer< OpenRTM.OutPortCdr> 
         }
         rtcout.println(Logbuf.DEBUG, 
                             "dataport.corba_cdr.outport_ior found.");
-        ORB orb = Manager.instance().getORB();
+        ORB orb = ORBUtil.getOrb();
         Object var = orb.string_to_object(ior);
         if (_ptr()._is_equivalent(var)) {
             releaseObject();

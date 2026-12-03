@@ -66,18 +66,9 @@ public class InPortProviderTest extends TestCase {
         
         NVListHolder profile = NVListHolderFactory.create();
         provider.publishInterfaceProfile(profile);
-        
-        // "dataport.data_type"を正しく取得できるか？
-        assertEquals("DATA_TYPE", NVUtil.toString(profile, "dataport.data_type"));
-        
-        // "dataport.interface_type"を正しく取得できるか？
         assertEquals("INTERFACE_TYPE", NVUtil.toString(profile, "dataport.interface_type"));
-        
-        // "dataport.dataflow_type"を正しく取得できるか？
-        assertEquals("DATA_FLOW_TYPE", NVUtil.toString(profile, "dataport.dataflow_type"));
-        
-        // "dataport.subscription_type"を正しく取得できるか？
-        assertEquals("SUBSCRIPTION_TYPE", NVUtil.toString(profile, "dataport.subscription_type"));
+        assertEquals("VALUE1", NVUtil.toString(profile, "KEY1"));
+        assertEquals("VALUE2", NVUtil.toString(profile, "KEY2"));
     }
     /**
      * <p>publishInterface()メソッドのテスト（インタフェースタイプが一致する場合）

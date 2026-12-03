@@ -176,10 +176,8 @@ public class  SdoServiceAdmin {
      *
      */
     public ServiceProfile[] getServiceProviderProfiles() {
-        ServiceProfileListHolder prof
-          = new ServiceProfileListHolder();
         ServiceProfileListHolder prof2
-          = new ServiceProfileListHolder();
+          = new ServiceProfileListHolder(new ServiceProfile[0]);
         synchronized (m_provider_mutex) {
             for(Iterator ic=m_providers.iterator();ic.hasNext();){
                 SdoServiceProviderBase sspb = (SdoServiceProviderBase)ic.next();

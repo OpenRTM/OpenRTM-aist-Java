@@ -6,6 +6,8 @@ package jp.go.aist.rtm;
  */
 public interface Constants {
 
+    boolean JACORB = false;
+
     public static final String SERVER_HOST = "com.sun.CORBA.ORBServerHost";
     public static final String SERVER_PORT = "com.sun.CORBA.ORBServerPort";
     public static final String LISTENER_PORT = "com.sun.CORBA.POA.ORBPersistentServerPort";

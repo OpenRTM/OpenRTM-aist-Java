@@ -822,11 +822,11 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         }
         // deactivate myself on owned EC
         CORBA_SeqUtil.for_each(m_ecMine,
-                               new deactivate_comps((LightweightRTObject)m_objref._duplicate()));
+                               new deactivate_comps(RTC.LightweightRTObjectHelper.unchecked_narrow(m_objref._duplicate())));
 
         // deactivate myself on other EC
         CORBA_SeqUtil.for_each(m_ecOther,
-                               new deactivate_comps((LightweightRTObject)m_objref._duplicate()));
+                               new deactivate_comps(RTC.LightweightRTObjectHelper.unchecked_narrow(m_objref._duplicate())));
 
         // stop and detach myself from owned EC
         for(int ic=0, len=m_ecMine.value.length; ic < len; ++ic) {
@@ -948,6 +948,9 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
      *   {@.en ExecutionContext}
      */
     public ExecutionContext get_context(int ec_id) {
+        if (ec_id < 0) {
+            return null;
+        }
 
         rtcout.println(Logbuf.TRACE, "DataFlowComponent_impl.get_context(" + ec_id + ")");
 
@@ -1069,7 +1072,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         // if m_ecMine has nil element, insert attached ec to there.
         for(int i=0, len=m_ecMine.value.length; i < len; ++i) {
             if (m_ecMine.value[i] == null) {
-                m_ecMine.value[i] = (ExecutionContextService)ecs._duplicate();
+                m_ecMine.value[i] = RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate());
                 onAttachExecutionContext(i);
                 return i;
             }
@@ -1077,7 +1080,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
 
         // no space in the list, push back ec to the last.
         CORBA_SeqUtil.push_back(m_ecMine, 
-                                (ExecutionContextService)ecs._duplicate());
+                                RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate()));
         int ec_id = (m_ecMine.value.length - 1);
         return ec_id;
     }
@@ -1195,7 +1198,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         // if m_ecOther has nil element, insert attached ec to there.
         for(int i=0, len=m_ecOther.value.length; i < len; ++i) {
             if (m_ecOther.value[i] == null) {
-                m_ecOther.value[i] = (ExecutionContextService)ecs._duplicate();
+                m_ecOther.value[i] = RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate());
                 int ec_id = (i + ECOTHER_OFFSET);
                 onAttachExecutionContext(ec_id);
                 return (ec_id);
@@ -1204,7 +1207,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
 
         // no space in the list, push back ec to the last.
         CORBA_SeqUtil.push_back(m_ecOther, 
-                                (ExecutionContextService)ecs._duplicate());
+                                RTC.ExecutionContextServiceHelper.unchecked_narrow(ecs._duplicate()));
     
         int ec_id =  (m_ecOther.value.length - 1) + ECOTHER_OFFSET;
         onAttachExecutionContext(ec_id);
@@ -1258,7 +1261,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         // ID: offset -       : participating ec
         // owned       ec index = ID
         // participate ec index = ID - offset
-        if (ec_id < ECOTHER_OFFSET || (ec_id - ECOTHER_OFFSET) > len) {
+        if (ec_id < ECOTHER_OFFSET || (ec_id - ECOTHER_OFFSET) >= len) {
             return ReturnCode_t.BAD_PARAMETER;
         }
         int index = (ec_id - ECOTHER_OFFSET);
@@ -2530,7 +2533,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
     public final RTObject getObjRef() {
         rtcout.println(Logbuf.TRACE, "DataFlowComponent_impl.getObjRef()");
 
-        return (RTObject)m_objref._duplicate();
+        return RTC.RTObjectHelper.unchecked_narrow(m_objref._duplicate());
     }
     /**
      * {@.ja [local interface] RTC のプロパティを設定する。}
@@ -3643,7 +3646,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         if (ec==null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.deactivate_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.deactivate_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
     }
 
     /**
@@ -3681,7 +3684,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         if (ec == null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.activate_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.activate_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
     }
 
     /**
@@ -3717,7 +3720,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         if (ec==null) {
             return ReturnCode_t.RTC_ERROR;
         }
-        return ec.reset_component((LightweightRTObject)getObjRef()._duplicate());
+        return ec.reset_component(RTC.LightweightRTObjectHelper.unchecked_narrow(getObjRef()._duplicate()));
     }
 
     /**
@@ -6792,7 +6795,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         public void operator(ExecutionContextService ecs)
         {
             if(ecs != null)  {
-                CORBA_SeqUtil.push_back(m_eclist, (ExecutionContext)ecs._duplicate());
+                CORBA_SeqUtil.push_back(m_eclist, RTC.ExecutionContextHelper.unchecked_narrow(ecs._duplicate()));
             }
         }
         private ExecutionContextListHolder m_eclist;
@@ -6895,7 +6898,7 @@ public class DataFlowComponent_impl extends DataFlowComponentPOA {
         {
             if(ecs != null && !ecs._non_existent())  {
                 ecs.deactivate_component(
-                                (LightweightRTObject)m_comp._duplicate());
+                                RTC.LightweightRTObjectHelper.unchecked_narrow(m_comp._duplicate()));
                 ecs.stop();
             }
         }
