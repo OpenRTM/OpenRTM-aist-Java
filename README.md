@@ -18,6 +18,30 @@ Please report unacceptable behavior to n-ando@aist.go.jp .
 - [Official Site](http://openrtm.org)
 - [Issue Tracking](https://github.com/OpenRTM/OpenRTM-aist-Java/issues)
 
+# Choosing the ORB
+
+By default OpenRTM-aist-Java is built with JDK 8, `idlj` and the ORB of the
+JDK. [rustorb](https://github.com/rustorb/rustorb) can be chosen as the ORB
+instead (one more option; the default build is unchanged):
+
+```sh
+pip install rustorb-idl            # IDL compiler, used in place of idlj
+cd jp.go.aist.rtm.RTC
+ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
+```
+
+This needs JDK 22 or later (rustorb's Java runtime uses the FFM API).
+The ORB-dependent classes come from `src/jp/go/aist/ForRustOrb`; the
+sources are copied to `build-rustorb/` and the source tree is not changed.
+At run time, put rustorb's jar on the class path and tell it where
+`librustorb_ffi` is:
+
+```sh
+java --enable-native-access=ALL-UNNAMED \
+     -Drustorb.ffi.library=/path/to/librustorb_ffi.so \
+     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-X.Y.Z.jar:... MyComp
+```
+
 # How To Contribute
 Please read [the contlibute guideline](https://github.com/OpenRTM/OpenRTM-aist-Java/wiki/How-to-Contribute).
 

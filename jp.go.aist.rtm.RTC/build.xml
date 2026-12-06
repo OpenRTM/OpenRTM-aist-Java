@@ -41,6 +41,15 @@
 
 	<property name="source.jacorb" value="src/jp/go/aist/ForJacOrb"/>
 
+	<property name="source.rustorb" value="src/jp/go/aist/ForRustOrb"/>
+
+	<!-- rustorb (buildAllRustOrb): the IDL compiler, rustorb's Java
+	     runtime jar (give it with -Drustorb.jar=...), and the directory
+	     for the generated and copied sources. -->
+	<property name="rustorb.idl" value="rustorb-idl"/>
+	<property name="rustorb.jar" value=""/>
+	<property name="rustorb.dir" value="build-rustorb"/>
+
 	<property name="source.samples.class" value="bin/RTMExamples"/>
 
 	<property name="source.samples.java" value="src/RTMExamples"/>
@@ -446,7 +455,7 @@
 	<target name="compile" description="ソースをコンパイルします(Linux)">
 		<mkdir dir="${build.dir}" />
 		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}:${source.img}:${source.jaraarm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
-		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
+		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**,go/aist/ForRustOrb/**"/>
 		<javac srcdir="${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8"/>
 		<javac srcdir="${source.extension}:" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" />
 		<javac srcdir="${source.examples}:" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" />
@@ -529,7 +538,7 @@
 
 		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 
-		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
+		<javac srcdir="${source.main}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**,go/aist/ForRustOrb/**"/>
 
 		<javac srcdir="${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8"/>
 
@@ -652,7 +661,7 @@
 
 		</copy>
 
-		<javac srcdir="${source.main}:${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8"  includes="go/aist/**"  />
+		<javac srcdir="${source.main}:${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8"  includes="go/aist/**"  excludes="go/aist/ForRustOrb/**" />
 
 		<delete dir="${source.examplestemp}" />
 
@@ -690,8 +699,117 @@
 
 		</copy>
 
-		<javac srcdir="${source.examples}:" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jarlib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar:"  encoding="UTF-8"  includes="go/aist/**"  />
+		<javac srcdir="${source.examples}:" destdir="${build.dir}" classpath="lib/commons-cli-1.1.jar:/usr/local/JacORB/lib/jacorb.jarlib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar:"  encoding="UTF-8"  includes="go/aist/**"  excludes="go/aist/ForRustOrb/**" />
 
+	</target>
+
+
+	<!--
+	  Builds with rustorb (https://github.com/rustorb/rustorb) as the ORB,
+	  in place of the ORB of the JDK:
+
+	    ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
+
+	  Needs JDK 22 or later (rustorb's Java runtime uses the FFM API),
+	  rustorb-idl with -Wbidlj_names (pip install rustorb-idl; set
+	  -Drustorb.idl=... for another command) in place of idlj, and
+	  librustorb_ffi at run time (-Drustorb.ffi.library=... or
+	  RUSTORB_FFI_LIBRARY). The sources are copied to ${rustorb.dir} with
+	  the files of ${source.rustorb} in place of the ORB-dependent ones;
+	  the source tree is not changed.
+	-->
+	<target name="buildAllRustOrb">
+		<antcall target="idlCompileRustOrb" />
+
+		<antcall target="clean" />
+
+		<antcall target="compile_rustorb" />
+
+		<antcall target="jar" />
+
+	</target>
+
+	<target name="checkRustOrb">
+		<fail message="rustorb needs JDK 22 or later">
+			<condition>
+				<not><javaversion atleast="22"/></not>
+			</condition>
+		</fail>
+		<fail message="give rustorb's Java runtime jar with -Drustorb.jar=...">
+			<condition>
+				<or>
+					<equals arg1="${rustorb.jar}" arg2=""/>
+					<not><available file="${rustorb.jar}"/></not>
+				</or>
+			</condition>
+		</fail>
+	</target>
+
+	<target name="idlCompileRustOrb" depends="checkRustOrb" description="IDLファイルを rustorb-idl でコンパイルします">
+		<delete dir="${rustorb.dir}/gen" />
+		<delete dir="${rustorb.dir}/gen-examples" />
+		<mkdir dir="${rustorb.dir}/gen" />
+		<mkdir dir="${rustorb.dir}/gen-examples" />
+		<apply executable="${rustorb.idl}" failonerror="true" parallel="false">
+			<arg value="-bjava" />
+			<arg value="-Wbidlj_names" />
+			<arg value="-I${idl.path}" />
+			<arg value="-C${rustorb.dir}/gen" />
+			<filelist dir=".">
+				<file name="${idl.Manager}" />
+				<file name="${idl.OpenRTM}" />
+				<file name="${idl.DataPort}" />
+				<file name="${idl.BasicDataType}" />
+				<file name="${idl.ExtendedDataTypes}" />
+				<file name="${idl.InterfaceDataTypes}" />
+				<file name="${idl.ComponentObserver}" />
+				<file name="${idl.RTC_ComponentObserver}" />
+				<file name="${idl.ExtendedFsmService}" />
+				<file name="${idl.RTC_DataPort}" />
+				<file name="${idl.Logger}" />
+				<file name="${idl.LogicalTimeTriggeredEC}" />
+				<file name="${idl.CameraCommonInterface}" />
+				<file name="${idl.ManipulatorCommonInterface_Common}" />
+				<file name="${idl.ManipulatorCommonInterface_DataTypes}" />
+				<file name="${idl.ManipulatorCommonInterface_Middle}" />
+				<file name="${idl.SharedMemory}" />
+				<file name="${idl.path}/SDOPackage.idl" />
+				<file name="${idl.path}/RTC.idl" />
+			</filelist>
+		</apply>
+		<!-- the examples' IDL (idlj -pkgPrefix MODULE RTMExamples) -->
+		<apply executable="${rustorb.idl}" failonerror="true" parallel="false">
+			<arg value="-bjava" />
+			<arg value="-Wbidlj_names" />
+			<arg value="-Wbpackage=RTMExamples" />
+			<arg value="-C${rustorb.dir}/gen-examples" />
+			<filelist dir=".">
+				<file name="${idl.sample}" />
+				<file name="${idl.autotest}" />
+			</filelist>
+		</apply>
+	</target>
+
+	<target name="compile_rustorb" depends="checkRustOrb" description="ソースを rustorb 向けにコンパイルします">
+		<property name="rustorb.classpath" value="${rustorb.jar}:lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"/>
+		<delete dir="${rustorb.dir}/src" />
+		<copy todir="${rustorb.dir}/src/jp">
+			<fileset dir="${source.main}" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**,go/aist/ForRustOrb/**" />
+		</copy>
+		<copy todir="${rustorb.dir}/src/jp/go/aist/rtm" overwrite="true">
+			<fileset dir="${source.rustorb}" excludes="Version.java.in" />
+		</copy>
+		<copy file="${source.rustorb}/Version.java.in" tofile="${rustorb.dir}/src/jp/go/aist/rtm/Version.java" overwrite="true">
+			<filterset>
+				<filter token="OPENRTM_NAME" value="${target.name}"/>
+				<filter token="OPENRTM_VERSION" value="${version}"/>
+			</filterset>
+		</copy>
+		<mkdir dir="${build.dir}" />
+		<javac srcdir="${rustorb.dir}/gen:${rustorb.dir}/src" destdir="${build.dir}" classpath="${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
+		<javac srcdir="${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
+		<javac srcdir="${source.extension}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
+		<javac srcdir="${rustorb.dir}/gen-examples:${source.examples}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
 	</target>
 
 
@@ -699,7 +817,7 @@
 
 		<javac srcdir="${source.sdo}:${source.rtc}:${source.rtm}:${source.openrtm}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar" encoding="UTF-8" />
 
-		<javac srcdir="${source.main}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**"/>
+		<javac srcdir="${source.main}" destdir="${build.dir.test}" classpath="lib/commons-cli-1.1.jar:lib/jna-4.2.2.jar:lib/jna-platform-4.2.2.jar"  encoding="UTF-8" includes="go/aist/**" excludes="go/aist/ForSunOrb/**,go/aist/ForJacOrb/**,go/aist/ForRustOrb/**"/>
 		<native2ascii encoding="UTF-8" src="${source.tests.bind}" dest="${source.tests.bindtemp}" >
 
 	            <include name="**/*.java" />

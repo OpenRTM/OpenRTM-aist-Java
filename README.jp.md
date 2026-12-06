@@ -19,6 +19,29 @@ INSTALL.jp  - インストール手順
 - [Official Site](http://openrtm.org)
 - [Issue Tracking](https://github.com/OpenRTM/OpenRTM-aist-Java/issues)
 
+# ORB の選択
+
+OpenRTM-aist-Java は、既定では JDK 8 と `idlj`、JDK の ORB でビルドします。
+ORB として [rustorb](https://github.com/rustorb/rustorb) を選ぶこともできます
+（選択肢の一つで、既定のビルドは変わりません）。
+
+```sh
+pip install rustorb-idl            # idlj の代わりに使う IDL コンパイラ
+cd jp.go.aist.rtm.RTC
+ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
+```
+
+JDK 22 以降が必要です（rustorb の Java ランタイムは FFM API を使います）。
+ORB に依存するクラスは `src/jp/go/aist/ForRustOrb` のものを使います。ソースは
+`build-rustorb/` に写してからビルドするので、ソースツリーは変わりません。
+実行時は rustorb の jar をクラスパスに入れ、`librustorb_ffi` の場所を指定します。
+
+```sh
+java --enable-native-access=ALL-UNNAMED \
+     -Drustorb.ffi.library=/path/to/librustorb_ffi.so \
+     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-X.Y.Z.jar:... MyComp
+```
+
 # 貢献方法  
 [the contlibute guideline](https://github.com/OpenRTM/OpenRTM-aist-Java/wiki/How-to-Contribute)をお読みください.
 

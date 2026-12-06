@@ -1,0 +1,12 @@
+package jp.go.aist.rtm;
+
+/**
+ * <p>本OpenRTMに関する情報を格納しています。</p>
+ */
+public interface Version {
+
+    public static final String openrtm_name = "@OPENRTM_NAME@";
+    public static final String openrtm_version = "@OPENRTM_VERSION@";
+    public static final String corba_name = "rustorb";
+    
+}
