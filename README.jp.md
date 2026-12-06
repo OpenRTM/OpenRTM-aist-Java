@@ -26,7 +26,7 @@ ORB として [rustorb](https://github.com/rustorb/rustorb) を選ぶことも�
 （選択肢の一つで、既定のビルドは変わりません）。
 
 ```sh
-pip install rustorb-idl            # idlj の代わりに使う IDL コンパイラ
+pip install "rustorb-idl>=0.8.0"  # idlj の代わりに使う IDL コンパイラ (0.8.0 以降)
 cd jp.go.aist.rtm.RTC
 ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
 ```

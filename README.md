@@ -25,7 +25,7 @@ JDK. [rustorb](https://github.com/rustorb/rustorb) can be chosen as the ORB
 instead (one more option; the default build is unchanged):
 
 ```sh
-pip install rustorb-idl            # IDL compiler, used in place of idlj
+pip install "rustorb-idl>=0.8.0"  # IDL compiler, used in place of idlj
 cd jp.go.aist.rtm.RTC
 ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
 ```
