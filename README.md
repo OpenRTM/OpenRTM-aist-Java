@@ -25,12 +25,14 @@ JDK. [rustorb](https://github.com/rustorb/rustorb) can be chosen as the ORB
 instead (one more option; the default build is unchanged):
 
 ```sh
-pip install "rustorb-idl>=0.8.0"  # IDL compiler, used in place of idlj
+pip install "rustorb-idl>=0.9.0"  # IDL compiler, used in place of idlj
 cd jp.go.aist.rtm.RTC
-ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
+ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-0.9.0.jar
 ```
 
-This needs JDK 22 or later (rustorb's Java runtime uses the FFM API).
+This needs rustorb 0.9.0 or later (the jar and the native library
+`librustorb_ffi` of a [release](https://github.com/rustorb/rustorb/releases))
+and JDK 22 or later (rustorb's Java runtime uses the FFM API).
 The ORB-dependent classes come from `src/jp/go/aist/ForRustOrb`; the
 sources are copied to `build-rustorb/` and the source tree is not changed.
 At run time, put rustorb's jar on the class path and tell it where
@@ -39,7 +41,7 @@ At run time, put rustorb's jar on the class path and tell it where
 ```sh
 java --enable-native-access=ALL-UNNAMED \
      -Drustorb.ffi.library=/path/to/librustorb_ffi.so \
-     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-X.Y.Z.jar:... MyComp
+     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-0.9.0.jar:... MyComp
 ```
 
 # How To Contribute
