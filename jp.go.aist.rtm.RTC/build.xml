@@ -809,7 +809,14 @@
 		<javac srcdir="${rustorb.dir}/gen:${rustorb.dir}/src" destdir="${build.dir}" classpath="${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
 		<javac srcdir="${source.rtcd}:${source.rtcprof}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
 		<javac srcdir="${source.extension}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
-		<javac srcdir="${rustorb.dir}/gen-examples:${source.examples}" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
+		<!-- the examples without the stubs that idlCompileEtc (idlj) may have
+		  written next to them: the stubs come from gen-examples -->
+		<delete dir="${rustorb.dir}/examples" />
+		<copy todir="${rustorb.dir}/examples">
+			<fileset dir="${source.examples}" excludes="SimpleService/**,AutoTest/**" />
+			<fileset dir="${source.examples}" includes="SimpleService/MyServiceConsumer*.java,SimpleService/MyServiceProvider*.java,SimpleService/MyServiceSVC_impl.java,AutoTest/AutoTest*.java,AutoTest/MyServiceSVC_impl.java" />
+		</copy>
+		<javac srcdir="${rustorb.dir}/gen-examples:${rustorb.dir}/examples" destdir="${build.dir}" classpath="${build.dir}:${rustorb.classpath}" encoding="UTF-8" includeantruntime="false" />
 	</target>
 
 
