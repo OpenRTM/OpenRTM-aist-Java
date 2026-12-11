@@ -26,12 +26,14 @@ ORB として [rustorb](https://github.com/rustorb/rustorb) を選ぶことも�
 （選択肢の一つで、既定のビルドは変わりません）。
 
 ```sh
-pip install "rustorb-idl>=0.8.0"  # idlj の代わりに使う IDL コンパイラ (0.8.0 以降)
+pip install "rustorb-idl>=0.9.0"  # idlj の代わりに使う IDL コンパイラ
 cd jp.go.aist.rtm.RTC
-ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-X.Y.Z.jar
+ant buildAllRustOrb -Drustorb.jar=/path/to/rustorb-0.9.0.jar
 ```
 
-JDK 22 以降が必要です（rustorb の Java ランタイムは FFM API を使います）。
+rustorb 0.9.0 以降（[リリース](https://github.com/rustorb/rustorb/releases)の jar と
+ネイティブライブラリ `librustorb_ffi`）と JDK 22 以降が必要です（rustorb の Java
+ランタイムは FFM API を使います）。
 ORB に依存するクラスは `src/jp/go/aist/ForRustOrb` のものを使います。ソースは
 `build-rustorb/` に写してからビルドするので、ソースツリーは変わりません。
 実行時は rustorb の jar をクラスパスに入れ、`librustorb_ffi` の場所を指定します。
@@ -39,7 +41,7 @@ ORB に依存するクラスは `src/jp/go/aist/ForRustOrb` のものを使い�
 ```sh
 java --enable-native-access=ALL-UNNAMED \
      -Drustorb.ffi.library=/path/to/librustorb_ffi.so \
-     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-X.Y.Z.jar:... MyComp
+     -cp jar/OpenRTM-aist-2.1.0.jar:/path/to/rustorb-0.9.0.jar:... MyComp
 ```
 
 # 貢献方法  
