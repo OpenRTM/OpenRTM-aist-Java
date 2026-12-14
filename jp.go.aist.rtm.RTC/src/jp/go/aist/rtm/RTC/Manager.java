@@ -28,6 +28,7 @@ import jp.go.aist.rtm.RTC.executionContext.OpenHRPExecutionContext;
 import jp.go.aist.rtm.RTC.executionContext.PeriodicECSharedComposite;
 import jp.go.aist.rtm.RTC.executionContext.PeriodicExecutionContext;
 import jp.go.aist.rtm.RTC.log.Logbuf;
+import jp.go.aist.rtm.RTC.port.EncapsOutputStreamExt;
 import jp.go.aist.rtm.RTC.port.PortBase;
 import jp.go.aist.rtm.RTC.util.CallbackFunction;
 import jp.go.aist.rtm.RTC.util.CORBA_SeqUtil;
@@ -4790,8 +4791,6 @@ public class Manager {
         ior = ior.substring(4);
 
         ByteArrayOutputStream bastream = new ByteArrayOutputStream();
-        org.omg.CORBA.Any any = ORBUtil.getOrb().create_any(); 
-        OutputStream buf = any.create_output_stream();
 
         int step = 0;
         for (int ic=0; ic < ior.length(); ic += 2) {
@@ -4805,14 +4804,8 @@ public class Manager {
             }
         }
         byte value[] = bastream.toByteArray();
-        buf.write_long (value.length);
-        buf.write_octet_array (value, 0, value.length);
-        InputStream inp = buf.create_input_stream();
-        boolean swap = inp.read_boolean();  //Byte Order (0) Big Endian
-        byte[] padding = new byte[4];
-        inp.read_octet_array(padding,0,3);  //padding
-        int typeIdLength;
-        typeIdLength = inp.read_long();     //TypeId length 
+        // The IOR is a CDR encapsulation: read it in its own byte order.
+        InputStream inp = encapsulationStream(value);
         iorholder.v = IORHelper.read(inp); 
 
         return true;
@@ -4835,16 +4828,10 @@ public class Manager {
 
         for (int ic=0; ic < ior.profiles.length; ++ic) {
             if (ior.profiles[ic].tag == TAG_INTERNET_IOP.value) {
-                org.omg.CORBA.Any any = ORBUtil.getOrb().create_any(); 
-                OutputStream buf = any.create_output_stream();
-                TaggedProfileHelper.write(buf,ior.profiles[ic]);
-                InputStream inp = buf.create_input_stream();
-                //Profile Tag 
-                int tag = inp.read_long();    
-                //Profile length
-                int profileLength = inp.read_long(); 
-                //Byte Order
-                byte byteOrder = inp.read_octet();
+                // The profile body is a CDR encapsulation: read it in its
+                // own byte order.
+                InputStream inp
+                    = encapsulationStream(ior.profiles[ic].profile_data);
                 //Version
                 byte[] version = new byte[2];
                 inp.read_octet_array(version,0,2);
@@ -4856,22 +4843,15 @@ public class Manager {
                 //extractAddrs(pBody.components, addr);
             }
             else if (ior.profiles[ic].tag == TAG_MULTIPLE_COMPONENTS.value) {
-                org.omg.CORBA.Any any = ORBUtil.getOrb().create_any(); 
-                OutputStream buf = any.create_output_stream();
-                TaggedProfileHelper.write(buf,ior.profiles[ic]);
-                InputStream inp = buf.create_input_stream();
-                int tag = inp.read_long();    
-                //Profile length
-                int profileLength = inp.read_long(); 
-                //Byte Order
-                byte byteOrder = inp.read_octet();
+                InputStream inp
+                    = encapsulationStream(ior.profiles[ic].profile_data);
                 //Number of tagged components
                 int componentsLength = inp.read_long(); 
                 for(int icc=0;icc<componentsLength;++icc){
                     int comptag  = inp.read_long();
                     int compLength  = inp.read_long();
-                    byte cByteOrder = inp.read_octet();
-                    int vender  = inp.read_long();
+                    byte[] compData = new byte[compLength];
+                    inp.read_octet_array(compData,0,compLength);
                 }
 //                extractAddrs(pBody.components, addr);
             }
@@ -4880,6 +4860,25 @@ public class Manager {
             }
         }
         return addr;
+    }
+
+    /**
+     * {@.ja CDR カプセル化されたバイト列を読むストリーム。}
+     * {@.en A stream that reads a CDR encapsulation.}
+     * <p>
+     * {@.ja 先頭のバイト順のオクテットに従って読み、そのオクテットの
+     * 次から読めるストリームを返す。}
+     * {@.en Reads it in the byte order of its first octet, and returns
+     * the stream positioned after that octet.}
+     */
+    private static InputStream encapsulationStream(byte[] data) {
+        boolean little = data.length > 0 && (data[0] & 1) == 1;
+        EncapsOutputStreamExt cdr
+            = new EncapsOutputStreamExt(ORBUtil.getOrb(), little);
+        cdr.write_octet_array(data, 0, data.length);
+        InputStream inp = cdr.create_input_stream();
+        inp.read_octet();   //Byte Order
+        return inp;
     }
 
 
